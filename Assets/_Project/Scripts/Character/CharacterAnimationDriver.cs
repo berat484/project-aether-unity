@@ -32,6 +32,7 @@ namespace ProjectAether.Character
 
         private CharacterController _controller;
         private Animator _activeAnimator;
+        private ProceduralCharacterRig _activeProceduralRig;
         private int _comboStep;
         private float _comboResetAt;
 
@@ -76,16 +77,27 @@ namespace ProjectAether.Character
                 if (_activeAnimator != null) _activeAnimator.SetInteger(HashComboStep, 0);
             }
 
-            if (_activeAnimator == null) return;
+            if (_activeAnimator == null && _activeProceduralRig == null) return;
 
             Vector3 horizVel = _controller.velocity;
             horizVel.y = 0f;
             float normalizedSpeed = _maxRunSpeed > 0f ? Mathf.Clamp01(horizVel.magnitude / _maxRunSpeed) : 0f;
+            bool grounded = _controller.isGrounded;
+            bool gliding = _movement != null && _movement.IsGliding;
+            bool climbing = _climbing != null && _climbing.IsClimbing;
 
-            _activeAnimator.SetFloat(HashSpeed, normalizedSpeed, _speedDampTime, Time.deltaTime);
-            _activeAnimator.SetBool(HashGrounded, _controller.isGrounded);
-            _activeAnimator.SetBool(HashGliding, _movement != null && _movement.IsGliding);
-            _activeAnimator.SetBool(HashClimbing, _climbing != null && _climbing.IsClimbing);
+            if (_activeAnimator != null)
+            {
+                _activeAnimator.SetFloat(HashSpeed, normalizedSpeed, _speedDampTime, Time.deltaTime);
+                _activeAnimator.SetBool(HashGrounded, grounded);
+                _activeAnimator.SetBool(HashGliding, gliding);
+                _activeAnimator.SetBool(HashClimbing, climbing);
+            }
+
+            if (_activeProceduralRig != null)
+            {
+                _activeProceduralRig.TickPose(normalizedSpeed, grounded, gliding, climbing, Time.deltaTime);
+            }
         }
 
         private void HandleActiveMemberChanged(int _, PartyMemberState member)
@@ -94,19 +106,36 @@ namespace ProjectAether.Character
             _activeAnimator = member?.SpawnedModel != null
                 ? member.SpawnedModel.GetComponentInChildren<Animator>()
                 : null;
+            _activeProceduralRig = member?.SpawnedModel != null
+                ? member.SpawnedModel.GetComponentInChildren<ProceduralCharacterRig>()
+                : null;
         }
 
         private void HandleAttack()
         {
-            if (_activeAnimator == null) return;
             _comboStep = (_comboStep % 3) + 1;
             _comboResetAt = Time.time + _comboResetSeconds;
-            _activeAnimator.SetInteger(HashComboStep, _comboStep);
-            _activeAnimator.SetTrigger(HashAttack);
+
+            if (_activeAnimator != null)
+            {
+                _activeAnimator.SetInteger(HashComboStep, _comboStep);
+                _activeAnimator.SetTrigger(HashAttack);
+            }
+            _activeProceduralRig?.TriggerAttack(_comboStep);
         }
 
-        private void HandleSkill() => _activeAnimator?.SetTrigger(HashSkill);
-        private void HandleBurst() => _activeAnimator?.SetTrigger(HashBurst);
+        private void HandleSkill()
+        {
+            _activeAnimator?.SetTrigger(HashSkill);
+            _activeProceduralRig?.TriggerSkillOrBurst(false);
+        }
+
+        private void HandleBurst()
+        {
+            _activeAnimator?.SetTrigger(HashBurst);
+            _activeProceduralRig?.TriggerSkillOrBurst(true);
+        }
+
         private void HandleJump() => _activeAnimator?.SetTrigger(HashJump);
     }
 }

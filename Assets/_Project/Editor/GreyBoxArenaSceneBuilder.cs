@@ -42,13 +42,7 @@ namespace ProjectAether.EditorTools
             var reactionDb = AssetDatabase.LoadAssetAtPath<ElementReactionDatabase>($"{SO_ROOT}/Elements/ElementReactionDatabase.asset");
             var banner = AssetDatabase.LoadAssetAtPath<GachaBannerData>($"{SO_ROOT}/Economy/Banner_WindsOfAether.asset");
 
-            var roster = new[]
-            {
-                WireCharPrefab($"{SO_ROOT}/Characters/char_pyro_blade.asset", "Pyro", new Color(0.95f, 0.32f, 0.22f)),
-                WireCharPrefab($"{SO_ROOT}/Characters/char_hydro_mage.asset", "Hydro", new Color(0.20f, 0.62f, 0.98f)),
-                WireCharPrefab($"{SO_ROOT}/Characters/char_electro_bow.asset", "Electro", new Color(0.68f, 0.38f, 0.98f)),
-                WireCharPrefab($"{SO_ROOT}/Characters/char_anemo_wind.asset", "Anemo", new Color(0.28f, 0.88f, 0.72f))
-            };
+            var roster = ProceduralAnimeCharacterBuilder.BuildAllCharactersAndWeapons();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             BuildEnvironment();
@@ -227,11 +221,20 @@ namespace ProjectAether.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            var activeText = CreateHudText(hud.transform, "ActiveCharText", new Vector2(24f, -24f), new Vector2(0f, 1f), 28);
+            var portraitGo = new GameObject("ActivePortrait", typeof(RectTransform), typeof(Image));
+            portraitGo.transform.SetParent(hud.transform, false);
+            var prt = portraitGo.GetComponent<RectTransform>();
+            prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0f, 1f);
+            prt.anchoredPosition = new Vector2(20f, -20f);
+            prt.sizeDelta = new Vector2(88f, 88f);
+            var portraitImg = portraitGo.GetComponent<Image>();
+
+            var activeText = CreateHudText(hud.transform, "ActiveCharText", new Vector2(120f, -38f), new Vector2(0f, 1f), 28);
             var reactText = CreateHudText(hud.transform, "ReactionText", new Vector2(0f, 140f), new Vector2(0.5f, 0.5f), 38);
             var feedback = hud.AddComponent<CombatFeedbackHudUI>();
             SetRef(feedback, "_party", player.GetComponent<PartyManager>());
             SetRef(feedback, "_combatResolver", player.GetComponent<ElementalCombatResolver>());
+            SetRef(feedback, "_activePortraitImage", portraitImg);
             SetRef(feedback, "_activeCharacterLabel", activeText);
             SetRef(feedback, "_reactionBannerLabel", reactText);
 

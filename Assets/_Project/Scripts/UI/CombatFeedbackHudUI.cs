@@ -13,6 +13,7 @@ namespace ProjectAether.UI
     {
         [SerializeField] private PartyManager _party;
         [SerializeField] private ElementalCombatResolver _combatResolver;
+        [SerializeField] private Image _activePortraitImage;
         [SerializeField] private Text _activeCharacterLabel;
         [SerializeField] private Text _reactionBannerLabel;
         [SerializeField] private float _bannerDisplaySeconds = 2.0f;
@@ -46,8 +47,14 @@ namespace ProjectAether.UI
 
         private void HandleActiveMemberChanged(int slot, PartyMemberState member)
         {
-            if (_activeCharacterLabel == null || member?.Data == null) return;
-            _activeCharacterLabel.text = $"[{slot + 1}] {member.Data.DisplayName} ({member.Data.Element})";
+            if (member?.Data == null) return;
+            if (_activeCharacterLabel != null)
+                _activeCharacterLabel.text = $"[{slot + 1}] {member.Data.DisplayName} ({member.Data.Element})";
+            if (_activePortraitImage != null)
+            {
+                _activePortraitImage.sprite = member.Data.PortraitIcon;
+                _activePortraitImage.enabled = member.Data.PortraitIcon != null;
+            }
         }
 
         private void HandleReactionResolved(Vector3 worldPos, ElementalHitResult result)
