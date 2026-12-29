@@ -144,9 +144,33 @@ namespace ProjectAether.EditorTools
             SetMask(combat, "_enemyLayerMask", "Enemy");
 
             go.AddComponent<HealthComponent>();
+            var animDriver = go.AddComponent<CharacterAnimationDriver>();
+            SetRef(animDriver, "_input", input);
+            SetRef(animDriver, "_party", party);
+            SetRef(animDriver, "_movement", move);
+            SetRef(animDriver, "_climbing", climb);
+
+            var starterWeapon = EnsureStarterWeaponAsset();
+            var weaponBinder = go.AddComponent<WeaponSocketBinder>();
+            SetRef(weaponBinder, "_party", party);
+            SetRef(weaponBinder, "_defaultWeapon", starterWeapon);
+
             var desktop = go.AddComponent<DesktopInputAdapter>();
             SetRef(desktop, "_input", input);
             return go;
+        }
+
+        private static WeaponData EnsureStarterWeaponAsset()
+        {
+            EnsureFolder(SO_ROOT, "Weapons");
+            string path = $"{SO_ROOT}/Weapons/wpn_iron_3.asset";
+            var wpn = AssetDatabase.LoadAssetAtPath<WeaponData>(path);
+            if (wpn != null) return wpn;
+            wpn = ScriptableObject.CreateInstance<WeaponData>();
+            wpn.WeaponId = "wpn_iron_3";
+            wpn.DisplayName = "Aether Iron Blade";
+            AssetDatabase.CreateAsset(wpn, path);
+            return wpn;
         }
 
         private static void WireCamera(Transform target, CrossPlatformInputReader input)
