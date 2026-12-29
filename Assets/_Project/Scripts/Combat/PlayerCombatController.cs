@@ -108,8 +108,9 @@ namespace ProjectAether.Combat
 
                 if (_combatResolver != null && _hitBuffer[i].TryGetComponent(out ElementalAuraComponent aura))
                 {
+                    int sourceId = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(attacker.Data);
                     var req = new ElementalHitRequest(
-                        attacker.Data.GetInstanceID(),
+                        sourceId,
                         element,
                         rawDamage,
                         attacker.Data.ElementalMastery,

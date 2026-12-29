@@ -2,6 +2,7 @@ using System;
 
 namespace ProjectAether.Economy
 {
+    [Serializable]
     public struct PityState
     {
         public int PullsSinceLastFiveStar;
