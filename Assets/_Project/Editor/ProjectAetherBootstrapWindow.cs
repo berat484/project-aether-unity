@@ -34,7 +34,7 @@ namespace ProjectAether.EditorTools
             }
         }
 
-        private static void GenerateAllAssets()
+        public static void GenerateAllAssets()
         {
             EnsureFolders();
 

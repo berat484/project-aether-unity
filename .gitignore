@@ -35,6 +35,8 @@ sysinfo.txt
 *.unitypackage
 *.app
 
-# Cloud Code .NET build output
+# Cloud Code & Test .NET build output
 CloudCode/**/bin/
 CloudCode/**/obj/
+Tests/**/bin/
+Tests/**/obj/

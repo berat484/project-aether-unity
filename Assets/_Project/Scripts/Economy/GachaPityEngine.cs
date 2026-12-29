@@ -91,6 +91,7 @@ namespace ProjectAether.Economy
             {
                 int usedPity = state.PullsSinceLastFiveStar;
                 state.PullsSinceLastFiveStar = 0;
+                state.PullsSinceLastFourStar = 0;
 
                 bool winFeatured = state.NextFiveStarGuaranteedFeatured || rng.NextDouble() < 0.5;
                 state.NextFiveStarGuaranteedFeatured = !winFeatured;

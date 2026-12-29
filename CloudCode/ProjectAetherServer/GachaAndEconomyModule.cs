@@ -114,6 +114,7 @@ namespace ProjectAetherServer
             {
                 int used = pity.PullsSinceFive;
                 pity.PullsSinceFive = 0;
+                pity.PullsSinceFour = 0;
                 bool winFeatured = pity.NextFiveGuaranteed || NextCryptoDouble() < 0.5;
                 pity.NextFiveGuaranteed = !winFeatured;
                 string itemId = winFeatured ? "char_aether_5" : (NextCryptoDouble() < 0.5 ? "char_pyro_5" : "char_hydro_5");
