@@ -98,5 +98,21 @@ namespace ProjectAether.Progression
             OnAccountUpdated?.Invoke(Account);
             return true;
         }
+
+        public async Task GrantExplorationRewardAsync(int gold, int aetherShards, int xpBooks = 0)
+        {
+            if (_backend == null || Account == null) return;
+            Account.Gold += gold;
+            Account.AetherShards += aetherShards;
+            if (xpBooks > 0)
+            {
+                var stack = Account.Materials.Find(m => m.ItemId == CharacterProgressionCalculator.XP_BOOK_MATERIAL_ID);
+                if (stack != null) stack.Quantity += xpBooks;
+                else Account.Materials.Add(new ItemStackRecord { ItemId = CharacterProgressionCalculator.XP_BOOK_MATERIAL_ID, Quantity = xpBooks });
+            }
+
+            await _backend.SaveAccountAsync(Account);
+            OnAccountUpdated?.Invoke(Account);
+        }
     }
 }

@@ -1,5 +1,7 @@
 using ProjectAether.Character;
 using ProjectAether.Elements;
+using ProjectAether.UI;
+using ProjectAether.VFX;
 using UnityEngine;
 
 namespace ProjectAether.Combat
@@ -14,6 +16,8 @@ namespace ProjectAether.Combat
         [SerializeField] private CrossPlatformInputReader _input;
         [SerializeField] private PartyManager _party;
         [SerializeField] private ElementalCombatResolver _combatResolver;
+        [SerializeField] private FloatingDamageSpawner _damageSpawner;
+        [SerializeField] private ElementalVfxSpawner _vfxSpawner;
         [SerializeField] private LayerMask _enemyLayerMask;
 
         [Header("Attack Shapes & Multipliers [PLACEHOLDER]")]
@@ -122,6 +126,15 @@ namespace ProjectAether.Combat
                 }
 
                 damageable.ApplyDamage(totalDamage, transform.position);
+                if (_damageSpawner != null)
+                {
+                    Color c = ElementalVfxSpawner.GetElementColor(element);
+                    _damageSpawner.SpawnNumber(_hitBuffer[i].transform.position, $"{totalDamage:F0}", c, isLarge: bypassIcd);
+                }
+                if (_vfxSpawner != null && element != ElementType.None)
+                {
+                    _vfxSpawner.SpawnBurst(_hitBuffer[i].transform.position, ElementalVfxSpawner.GetElementColor(element), bypassIcd ? 1.15f : 0.7f);
+                }
                 damagedCount++;
             }
 

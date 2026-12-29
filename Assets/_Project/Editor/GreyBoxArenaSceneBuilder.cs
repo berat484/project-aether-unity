@@ -8,6 +8,7 @@ using ProjectAether.Economy;
 using ProjectAether.Elements;
 using ProjectAether.Progression;
 using ProjectAether.UI;
+using ProjectAether.VFX;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -129,10 +130,17 @@ namespace ProjectAether.EditorTools
             SetRef(resolver, "_reactionDatabase", db);
             SetMask(resolver, "_enemyLayerMask", "Enemy");
 
+            var dmgSpawner = go.AddComponent<FloatingDamageSpawner>();
+            SetRef(dmgSpawner, "_combatResolver", resolver);
+            var vfxSpawner = go.AddComponent<ElementalVfxSpawner>();
+            SetRef(vfxSpawner, "_combatResolver", resolver);
+
             var combat = go.AddComponent<PlayerCombatController>();
             SetRef(combat, "_input", input);
             SetRef(combat, "_party", party);
             SetRef(combat, "_combatResolver", resolver);
+            SetRef(combat, "_damageSpawner", dmgSpawner);
+            SetRef(combat, "_vfxSpawner", vfxSpawner);
             SetMask(combat, "_enemyLayerMask", "Enemy");
 
             go.AddComponent<HealthComponent>();
@@ -176,6 +184,7 @@ namespace ProjectAether.EditorTools
                 enemy.AddComponent<ElementalAuraComponent>();
                 var ai = enemy.AddComponent<BasicEnemyAI>();
                 SetMask(ai, "_playerLayerMask", "Player");
+                ArenaHudAndWorldBuilder.AttachOverheadHud(enemy);
             }
         }
 
@@ -189,6 +198,11 @@ namespace ProjectAether.EditorTools
 
             var hud = new GameObject("MainHUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             hud.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = hud.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
             var activeText = CreateHudText(hud.transform, "ActiveCharText", new Vector2(24f, -24f), new Vector2(0f, 1f), 28);
             var reactText = CreateHudText(hud.transform, "ReactionText", new Vector2(0f, 140f), new Vector2(0.5f, 0.5f), 38);
             var feedback = hud.AddComponent<CombatFeedbackHudUI>();
@@ -196,7 +210,16 @@ namespace ProjectAether.EditorTools
             SetRef(feedback, "_combatResolver", player.GetComponent<ElementalCombatResolver>());
             SetRef(feedback, "_activeCharacterLabel", activeText);
             SetRef(feedback, "_reactionBannerLabel", reactText);
-            _ = staminaVar;
+
+            ArenaHudAndWorldBuilder.AddStaminaBar(hud.transform, staminaVar);
+            ArenaHudAndWorldBuilder.BuildWishAndUpgradeUi(hud.transform, inv, banner);
+            ArenaHudAndWorldBuilder.BuildBossAndTorchPuzzle(
+                player.transform, inv,
+                player.GetComponent<ElementalVfxSpawner>(),
+                player.GetComponent<FloatingDamageSpawner>(),
+                CreateCelMat("Mat_BossPyro", new Color(0.72f, 0.16f, 0.16f)),
+                CreateCelMat("Mat_TorchUnlit", new Color(0.32f, 0.30f, 0.35f)),
+                CreateCelMat("Mat_ChestLocked", new Color(0.35f, 0.28f, 0.42f)));
         }
 
         private static CharacterData WireCharPrefab(string assetPath, string tag, Color color)
