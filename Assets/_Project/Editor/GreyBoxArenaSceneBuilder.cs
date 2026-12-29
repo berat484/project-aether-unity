@@ -11,23 +11,26 @@ using ProjectAether.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace ProjectAether.EditorTools
 {
     /// <summary>
-    /// One-click builder that creates AnimeCel materials, colored character prefabs,
-    /// and a fully wired playable Grey-Box Arena scene (Player, Camera, Climbing Wall,
-    /// Glide Tower, 3 Enemies with Overhead HUD, Main HUD, Mobile Touch HUD, and Mock Backend).
+    /// One-click builder that configures URP GraphicsSettings, creates AnimeCel materials,
+    /// colored character prefabs, and a fully wired playable Grey-Box Arena scene.
     /// </summary>
     public static class GreyBoxArenaSceneBuilder
     {
         private const string SO_ROOT = "Assets/_Project/ScriptableObjects";
         private const string SCENE_PATH = "Assets/_Project/Scenes/GreyBoxArena.unity";
+        private const string URP_ASSET_PATH = "Assets/_Project/Settings/ProjectAether_URPAsset.asset";
 
         [MenuItem("Project Aether/1-Click Build Playable Grey-Box Arena", priority = 0)]
         public static void BuildPlayableArena()
         {
+            EnsureUrpPipelineAssigned();
             ProjectAetherBootstrapWindow.GenerateAllAssets();
             EnsureFolder("Assets/_Project", "Materials");
             EnsureFolder("Assets/_Project", "Prefabs");
@@ -57,18 +60,42 @@ namespace ProjectAether.EditorTools
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SCENE_PATH, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("[ProjectAether] Playable GreyBoxArena created at " + SCENE_PATH + ". Press Play!");
+            Debug.Log("[ProjectAether] URP + Playable GreyBoxArena ready at " + SCENE_PATH + ". Press Play!");
+        }
+
+        private static void EnsureUrpPipelineAssigned()
+        {
+            if (GraphicsSettings.defaultRenderPipeline is UniversalRenderPipelineAsset existingPipeline)
+            {
+                QualitySettings.renderPipeline = existingPipeline;
+                return;
+            }
+
+            EnsureFolder("Assets/_Project", "Settings");
+            var urpAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(URP_ASSET_PATH);
+            if (urpAsset == null)
+            {
+                var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                rendererData.name = "ProjectAether_URPRenderer";
+                urpAsset = UniversalRenderPipelineAsset.Create(rendererData);
+                AssetDatabase.CreateAsset(urpAsset, URP_ASSET_PATH);
+                AssetDatabase.AddObjectToAsset(rendererData, urpAsset);
+                AssetDatabase.SaveAssets();
+            }
+
+            GraphicsSettings.defaultRenderPipeline = urpAsset;
+            QualitySettings.renderPipeline = urpAsset;
+            Debug.Log("[ProjectAether] Assigned URP Render Pipeline Asset to Graphics & Quality Settings.");
         }
 
         private static void BuildEnvironment()
         {
-            var ground = CreateBlock("Ground", Vector3.zero, new Vector3(80f, 1f, 80f), CreateCelMat("Mat_Ground", new Color(0.38f, 0.56f, 0.36f)), 0);
-            ground.transform.position = new Vector3(0f, -0.5f, 0f);
-
+            var ground = CreateBlock("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(80f, 1f, 80f), CreateCelMat("Mat_Ground", new Color(0.38f, 0.58f, 0.36f)), 0);
             int climbLayer = LayerMask.NameToLayer("Climbable");
             int layer = climbLayer >= 0 ? climbLayer : 0;
-            CreateBlock("ClimbWall_12m", new Vector3(0f, 6f, 16f), new Vector3(12f, 12f, 2f), CreateCelMat("Mat_ClimbWall", new Color(0.58f, 0.54f, 0.48f)), layer);
-            CreateBlock("GlideTower_15m", new Vector3(-16f, 7.5f, 12f), new Vector3(6f, 15f, 6f), CreateCelMat("Mat_GlideTower", new Color(0.46f, 0.52f, 0.64f)), layer);
+            CreateBlock("ClimbWall_12m", new Vector3(0f, 6f, 16f), new Vector3(12f, 12f, 2f), CreateCelMat("Mat_ClimbWall", new Color(0.62f, 0.56f, 0.48f)), layer);
+            CreateBlock("GlideTower_15m", new Vector3(-16f, 7.5f, 12f), new Vector3(6f, 15f, 6f), CreateCelMat("Mat_GlideTower", new Color(0.46f, 0.52f, 0.66f)), layer);
+            _ = ground;
         }
 
         private static GameObject BuildPlayer(CrossPlatformInputReader input, FloatVariable staminaVar, ElementReactionDatabase db, CharacterData[] roster)
@@ -76,7 +103,7 @@ namespace ProjectAether.EditorTools
             var go = new GameObject("Player");
             int pLayer = LayerMask.NameToLayer("Player");
             if (pLayer >= 0) go.layer = pLayer;
-            go.transform.position = new Vector3(0f, 1.1f, 0f);
+            go.transform.position = new Vector3(0f, 0.1f, 0f);
 
             var cc = go.AddComponent<CharacterController>();
             cc.center = new Vector3(0f, 1f, 0f);
@@ -120,11 +147,21 @@ namespace ProjectAether.EditorTools
             var cam = Camera.main.gameObject.AddComponent<ThirdPersonOrbitCamera>();
             SetRef(cam, "_input", input);
             SetRef(cam, "_target", target);
+
+            // Avoid colliding camera SphereCast with Player or Enemy colliders
+            int excludeMask = 0;
+            int pLayer = LayerMask.NameToLayer("Player");
+            int eLayer = LayerMask.NameToLayer("Enemy");
+            if (pLayer >= 0) excludeMask |= 1 << pLayer;
+            if (eLayer >= 0) excludeMask |= 1 << eLayer;
+            var so = new SerializedObject(cam);
+            so.FindProperty("_obstacleLayers").intValue = ~excludeMask;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void BuildEnemies()
         {
-            var mat = CreateCelMat("Mat_Enemy", new Color(0.24f, 0.22f, 0.28f));
+            var mat = CreateCelMat("Mat_Enemy", new Color(0.28f, 0.24f, 0.34f));
             int enemyLayer = LayerMask.NameToLayer("Enemy");
             Vector3[] positions = { new(4f, 1f, 8f), new(-4f, 1f, 9f), new(0f, 1f, 11f) };
 
@@ -152,13 +189,14 @@ namespace ProjectAether.EditorTools
 
             var hud = new GameObject("MainHUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             hud.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var activeText = CreateHudText(hud.transform, "ActiveCharText", new Vector2(24f, -24f), new Vector2(0f, 1f), 26);
-            var reactText = CreateHudText(hud.transform, "ReactionText", new Vector2(0f, 120f), new Vector2(0.5f, 0.5f), 34);
+            var activeText = CreateHudText(hud.transform, "ActiveCharText", new Vector2(24f, -24f), new Vector2(0f, 1f), 28);
+            var reactText = CreateHudText(hud.transform, "ReactionText", new Vector2(0f, 140f), new Vector2(0.5f, 0.5f), 38);
             var feedback = hud.AddComponent<CombatFeedbackHudUI>();
             SetRef(feedback, "_party", player.GetComponent<PartyManager>());
             SetRef(feedback, "_combatResolver", player.GetComponent<ElementalCombatResolver>());
             SetRef(feedback, "_activeCharacterLabel", activeText);
             SetRef(feedback, "_reactionBannerLabel", reactText);
+            _ = staminaVar;
         }
 
         private static CharacterData WireCharPrefab(string assetPath, string tag, Color color)
@@ -211,7 +249,7 @@ namespace ProjectAether.EditorTools
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
             rt.anchoredPosition = pos;
-            rt.sizeDelta = new Vector2(520f, 50f);
+            rt.sizeDelta = new Vector2(560f, 54f);
             var txt = go.GetComponent<Text>();
             txt.fontSize = size;
             txt.color = Color.white;
