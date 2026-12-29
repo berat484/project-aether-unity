@@ -66,7 +66,7 @@ namespace ProjectAether.EditorTools
 
             CreateCharacter("char_pyro_blade", "Kael (Pyro Blade)", ElementType.Pyro, WeaponClass.Sword, 1100f, 135f, 40f);
             CreateCharacter("char_hydro_mage", "Lyra (Hydro Catalyst)", ElementType.Hydro, WeaponClass.Catalyst, 950f, 115f, 80f);
-            CreateCharacter("char_electro_bow", "Vex (Electro Archer)", ElementType.Electro, WeaponClass.Bow, 920f, 128f, 60f);
+            CreateCharacter("char_electro_bow", "Sera (Electro Archer)", ElementType.Electro, WeaponClass.Bow, 920f, 128f, 60f);
             CreateCharacter("char_anemo_wind", "Sora (Anemo Gale)", ElementType.Anemo, WeaponClass.Sword, 1020f, 110f, 140f);
 
             CreateOrLoad<GachaBannerData>($"{ROOT}/Economy/Banner_WindsOfAether.asset");

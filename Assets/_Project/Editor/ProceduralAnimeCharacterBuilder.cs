@@ -28,28 +28,32 @@ namespace ProjectAether.EditorTools
 
             var kael = BuildChar("char_pyro_blade", "Kael", "portrait_kael.jpg", weapons[0],
                 hairCol: new Color(0.82f, 0.18f, 0.16f), outfitCol: new Color(0.18f, 0.20f, 0.26f),
-                accentCol: new Color(0.95f, 0.30f, 0.18f), eyeCol: new Color(1.0f, 0.70f, 0.18f), isFloatingWeapon: false);
+                accentCol: new Color(0.95f, 0.30f, 0.18f), eyeCol: new Color(1.0f, 0.70f, 0.18f),
+                isFloatingWeapon: false, isFemale: false);
 
             var lyra = BuildChar("char_hydro_mage", "Lyra", "portrait_lyra.jpg", weapons[1],
                 hairCol: new Color(0.18f, 0.48f, 0.88f), outfitCol: new Color(0.92f, 0.95f, 0.98f),
-                accentCol: new Color(0.20f, 0.74f, 0.98f), eyeCol: new Color(0.28f, 0.86f, 1.0f), isFloatingWeapon: true);
+                accentCol: new Color(0.20f, 0.74f, 0.98f), eyeCol: new Color(0.28f, 0.86f, 1.0f),
+                isFloatingWeapon: true, isFemale: true);
 
-            var vex = BuildChar("char_electro_bow", "Vex", "portrait_vex.jpg", weapons[2],
-                hairCol: new Color(0.42f, 0.26f, 0.68f), outfitCol: new Color(0.15f, 0.13f, 0.24f),
-                accentCol: new Color(0.72f, 0.36f, 0.98f), eyeCol: new Color(0.82f, 0.48f, 1.0f), isFloatingWeapon: false);
+            var sera = BuildChar("char_electro_bow", "Sera", "portrait_sera.jpg", weapons[2],
+                hairCol: new Color(0.36f, 0.20f, 0.58f), outfitCol: new Color(0.16f, 0.13f, 0.26f),
+                accentCol: new Color(0.74f, 0.36f, 0.98f), eyeCol: new Color(0.84f, 0.46f, 1.0f),
+                isFloatingWeapon: false, isFemale: true);
 
             var sora = BuildChar("char_anemo_wind", "Sora", "portrait_sora.jpg", weapons[3],
                 hairCol: new Color(0.22f, 0.68f, 0.60f), outfitCol: new Color(0.90f, 0.96f, 0.94f),
-                accentCol: new Color(0.26f, 0.88f, 0.72f), eyeCol: new Color(0.32f, 0.95f, 0.76f), isFloatingWeapon: false);
+                accentCol: new Color(0.26f, 0.88f, 0.72f), eyeCol: new Color(0.32f, 0.95f, 0.76f),
+                isFloatingWeapon: false, isFemale: false);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[ProjectAether] Built 4 stylized 3D characters, 4 elemental weapons, and 4 portrait sprites!");
-            return new[] { kael, lyra, vex, sora };
+            Debug.Log("[ProjectAether] Built 4 stylized 3D characters (2 Female: Lyra & Sera, 2 Male: Kael & Sora) + weapons + portraits!");
+            return new[] { kael, lyra, sera, sora };
         }
 
         private static CharacterData BuildChar(
             string charId, string shortName, string portraitFile, WeaponData weapon,
-            Color hairCol, Color outfitCol, Color accentCol, Color eyeCol, bool isFloatingWeapon)
+            Color hairCol, Color outfitCol, Color accentCol, Color eyeCol, bool isFloatingWeapon, bool isFemale)
         {
             var skin = GetMat("Mat_AnimeSkin", new Color(0.98f, 0.86f, 0.78f));
             var gold = GetMat("Mat_ArmorGold", new Color(0.94f, 0.78f, 0.32f));
@@ -62,36 +66,58 @@ namespace ProjectAether.EditorTools
             var root = new GameObject($"Char_{shortName}_3D");
             var rig = root.AddComponent<ProceduralCharacterRig>();
 
-            // Torso & armor
+            // Torso & silhouette (curvy hourglass for female characters, heroic broad-shouldered for male)
             var torso = CreatePivot(root.transform, "Torso", new Vector3(0f, 1.02f, 0f));
             rig.Torso = torso;
-            AddPart(torso, "Chest", PrimitiveType.Capsule, Vector3.zero, new Vector3(0.42f, 0.36f, 0.28f), Vector3.zero, outfit);
-            AddPart(torso, "ScarfCollar", PrimitiveType.Cylinder, new Vector3(0f, 0.28f, 0f), new Vector3(0.44f, 0.06f, 0.34f), Vector3.zero, accent);
-            AddPart(torso, "VisionGem", PrimitiveType.Sphere, new Vector3(0.12f, 0.22f, 0.16f), new Vector3(0.11f, 0.11f, 0.07f), Vector3.zero, accent);
-            AddPart(torso, "ShoulderL", PrimitiveType.Sphere, new Vector3(-0.27f, 0.24f, 0f), new Vector3(0.17f, 0.14f, 0.18f), Vector3.zero, gold);
-            AddPart(torso, "ShoulderR", PrimitiveType.Sphere, new Vector3(0.27f, 0.24f, 0f), new Vector3(0.17f, 0.14f, 0.18f), Vector3.zero, gold);
+            if (isFemale)
+            {
+                AddPart(torso, "UpperTorso", PrimitiveType.Capsule, new Vector3(0f, 0.08f, 0f), new Vector3(0.34f, 0.28f, 0.24f), Vector3.zero, outfit);
+                AddPart(torso, "Waist", PrimitiveType.Cylinder, new Vector3(0f, -0.14f, 0f), new Vector3(0.24f, 0.13f, 0.20f), Vector3.zero, outfit);
+                AddPart(torso, "BustL", PrimitiveType.Sphere, new Vector3(-0.095f, 0.13f, 0.125f), new Vector3(0.21f, 0.19f, 0.21f), Vector3.zero, outfit);
+                AddPart(torso, "BustR", PrimitiveType.Sphere, new Vector3(0.095f, 0.13f, 0.125f), new Vector3(0.21f, 0.19f, 0.21f), Vector3.zero, outfit);
+                AddPart(torso, "HipsSkirt", PrimitiveType.Cylinder, new Vector3(0f, -0.32f, 0f), new Vector3(0.42f, 0.18f, 0.34f), Vector3.zero, accent);
+                AddPart(torso, "NeckTrim", PrimitiveType.Cylinder, new Vector3(0f, 0.27f, 0f), new Vector3(0.22f, 0.045f, 0.20f), Vector3.zero, gold);
+                AddPart(torso, "VisionGem", PrimitiveType.Sphere, new Vector3(0f, 0.22f, 0.14f), new Vector3(0.09f, 0.09f, 0.06f), Vector3.zero, accent);
+            }
+            else
+            {
+                AddPart(torso, "Chest", PrimitiveType.Capsule, Vector3.zero, new Vector3(0.42f, 0.36f, 0.28f), Vector3.zero, outfit);
+                AddPart(torso, "ScarfCollar", PrimitiveType.Cylinder, new Vector3(0f, 0.28f, 0f), new Vector3(0.44f, 0.06f, 0.34f), Vector3.zero, accent);
+                AddPart(torso, "VisionGem", PrimitiveType.Sphere, new Vector3(0.12f, 0.22f, 0.16f), new Vector3(0.11f, 0.11f, 0.07f), Vector3.zero, accent);
+                AddPart(torso, "ShoulderL", PrimitiveType.Sphere, new Vector3(-0.27f, 0.24f, 0f), new Vector3(0.17f, 0.14f, 0.18f), Vector3.zero, gold);
+                AddPart(torso, "ShoulderR", PrimitiveType.Sphere, new Vector3(0.27f, 0.24f, 0f), new Vector3(0.17f, 0.14f, 0.18f), Vector3.zero, gold);
+            }
 
             // Flowing Cape
             var cape = CreatePivot(torso, "CapePivot", new Vector3(0f, 0.24f, -0.15f));
             rig.Cape = cape;
-            AddPart(cape, "CapeMesh", PrimitiveType.Cube, new Vector3(0f, -0.42f, -0.04f), new Vector3(0.52f, 0.84f, 0.04f), Vector3.zero, accent);
+            AddPart(cape, "CapeMesh", PrimitiveType.Cube, new Vector3(0f, -0.42f, -0.04f), new Vector3(isFemale ? 0.48f : 0.52f, 0.86f, 0.04f), Vector3.zero, accent);
 
             // Head, Anime Hair & Eyes
             var head = CreatePivot(torso, "Head", new Vector3(0f, 0.48f, 0f));
             rig.Head = head;
-            AddPart(head, "Face", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.36f, 0.38f, 0.34f), Vector3.zero, skin);
-            AddPart(head, "HairCap", PrimitiveType.Sphere, new Vector3(0f, 0.05f, -0.02f), new Vector3(0.41f, 0.39f, 0.39f), Vector3.zero, hair);
-            AddPart(head, "HairBack", PrimitiveType.Capsule, new Vector3(0f, -0.10f, -0.14f), new Vector3(0.34f, 0.26f, 0.20f), new Vector3(12f, 0f, 0f), hair);
+            AddPart(head, "Face", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.35f, 0.37f, 0.33f), Vector3.zero, skin);
+            AddPart(head, "HairCap", PrimitiveType.Sphere, new Vector3(0f, 0.05f, -0.02f), new Vector3(0.40f, 0.39f, 0.38f), Vector3.zero, hair);
+            AddPart(head, "HairBack", PrimitiveType.Capsule, new Vector3(0f, isFemale ? -0.22f : -0.10f, -0.14f), new Vector3(0.36f, isFemale ? 0.44f : 0.26f, 0.20f), new Vector3(12f, 0f, 0f), hair);
+            if (isFemale)
+            {
+                AddPart(head, "HairOrnament", PrimitiveType.Sphere, new Vector3(0.17f, 0.14f, 0.02f), new Vector3(0.10f, 0.14f, 0.08f), new Vector3(0f, 0f, -20f), gold);
+                AddPart(head, "SideLockL", PrimitiveType.Capsule, new Vector3(-0.17f, -0.14f, 0.04f), new Vector3(0.09f, 0.24f, 0.09f), Vector3.zero, hair);
+                AddPart(head, "SideLockR", PrimitiveType.Capsule, new Vector3(0.17f, -0.14f, 0.04f), new Vector3(0.09f, 0.24f, 0.09f), Vector3.zero, hair);
+            }
             AddPart(head, "HairBangL", PrimitiveType.Cube, new Vector3(-0.11f, 0.08f, 0.15f), new Vector3(0.10f, 0.18f, 0.08f), new Vector3(8f, 0f, 18f), hair);
             AddPart(head, "HairBangR", PrimitiveType.Cube, new Vector3(0.11f, 0.08f, 0.15f), new Vector3(0.10f, 0.18f, 0.08f), new Vector3(8f, 0f, -18f), hair);
-            AddPart(head, "EyeL", PrimitiveType.Sphere, new Vector3(-0.08f, 0.00f, 0.155f), new Vector3(0.065f, 0.075f, 0.03f), Vector3.zero, eyes);
-            AddPart(head, "EyeR", PrimitiveType.Sphere, new Vector3(0.08f, 0.00f, 0.155f), new Vector3(0.065f, 0.075f, 0.03f), Vector3.zero, eyes);
+            AddPart(head, "EyeL", PrimitiveType.Sphere, new Vector3(-0.08f, 0.00f, 0.155f), new Vector3(0.068f, 0.078f, 0.03f), Vector3.zero, eyes);
+            AddPart(head, "EyeR", PrimitiveType.Sphere, new Vector3(0.08f, 0.00f, 0.155f), new Vector3(0.068f, 0.078f, 0.03f), Vector3.zero, eyes);
 
             // Articulated Arms & Legs
-            rig.LeftArmPivot = BuildLimb(torso, "LeftArm", new Vector3(-0.29f, 0.20f, 0f), 0.13f, 0.54f, outfit, skin);
-            rig.RightArmPivot = BuildLimb(torso, "RightArm", new Vector3(0.29f, 0.20f, 0f), 0.13f, 0.54f, outfit, skin);
-            rig.LeftLegPivot = BuildLimb(root.transform, "LeftLeg", new Vector3(-0.12f, 0.72f, 0f), 0.15f, 0.72f, outfit, boots);
-            rig.RightLegPivot = BuildLimb(root.transform, "RightLeg", new Vector3(0.12f, 0.72f, 0f), 0.15f, 0.72f, outfit, boots);
+            float armOffset = isFemale ? 0.24f : 0.29f;
+            float armRad = isFemale ? 0.105f : 0.13f;
+            float legRad = isFemale ? 0.13f : 0.15f;
+            rig.LeftArmPivot = BuildLimb(torso, "LeftArm", new Vector3(-armOffset, 0.20f, 0f), armRad, 0.54f, isFemale ? skin : outfit, skin);
+            rig.RightArmPivot = BuildLimb(torso, "RightArm", new Vector3(armOffset, 0.20f, 0f), armRad, 0.54f, isFemale ? skin : outfit, skin);
+            rig.LeftLegPivot = BuildLimb(root.transform, "LeftLeg", new Vector3(-0.11f, 0.72f, 0f), legRad, 0.72f, isFemale ? skin : outfit, boots);
+            rig.RightLegPivot = BuildLimb(root.transform, "RightLeg", new Vector3(0.11f, 0.72f, 0f), legRad, 0.72f, isFemale ? skin : outfit, boots);
 
             // Fold-out 3D Glider Wings on back
             var wings = new GameObject("GliderWings");
