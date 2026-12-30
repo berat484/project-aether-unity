@@ -15,6 +15,10 @@ namespace ProjectAether.EditorTools
         private const string PREFAB_DIR = "Assets/_Project/Prefabs/Weapons";
         private const string SO_DIR = "Assets/_Project/ScriptableObjects/Weapons";
 
+        /// <summary>
+        /// Builds 8 stylized 3D elemental weapon prefabs (4 starter 4★ + 4 launch 5★ signatures)
+        /// using ProjectAether/URP/AnimeCelLit: Swords, Catalyst Orb, Lightning Bow, and Polearms.
+        /// </summary>
         public static WeaponData[] BuildAllElementalWeapons()
         {
             EnsureDir("Assets/_Project/Prefabs", "Weapons");
@@ -24,17 +28,28 @@ namespace ProjectAether.EditorTools
             var gold = GetMat("Mat_Wpn_Gold", new Color(0.95f, 0.78f, 0.30f));
             var grip = GetMat("Mat_Wpn_Grip", new Color(0.18f, 0.16f, 0.22f));
 
+            // 4-Star Starter Weapons
             var pyroPrefab = BuildSwordPrefab("Weapon_PyroBlade", GetMat("Mat_Wpn_Pyro", new Color(0.98f, 0.34f, 0.16f)), gold, grip, width: 0.15f, length: 1.18f);
             var anemoPrefab = BuildSwordPrefab("Weapon_AnemoSword", GetMat("Mat_Wpn_Anemo", new Color(0.28f, 0.92f, 0.76f)), gold, grip, width: 0.10f, length: 1.12f);
             var hydroPrefab = BuildCatalystPrefab("Weapon_HydroCatalyst", GetMat("Mat_Wpn_Hydro", new Color(0.22f, 0.74f, 1.0f)), gold);
             var electroPrefab = BuildBowPrefab("Weapon_ElectroBow", GetMat("Mat_Wpn_Electro", new Color(0.68f, 0.34f, 0.98f)), gold);
+
+            // 5-Star Launch Signature Weapons
+            var aureliaPolearm = BuildPolearmPrefab("Weapon_Aurelia5_Polearm", GetMat("Mat_Wpn_Aurelia5", new Color(0.32f, 0.98f, 0.82f)), gold, grip);
+            var igniaSword = BuildSwordPrefab("Weapon_Ignia5_Greatsword", GetMat("Mat_Wpn_Ignia5", new Color(1.0f, 0.24f, 0.12f)), gold, grip, width: 0.20f, length: 1.38f);
+            var caspianSword = BuildSwordPrefab("Weapon_Caspian5_Blade", GetMat("Mat_Wpn_Caspian5", new Color(0.16f, 0.62f, 1.0f)), gold, grip, width: 0.14f, length: 1.28f);
+            var raikoPolearm = BuildPolearmPrefab("Weapon_Raiko5_Naginata", GetMat("Mat_Wpn_Raiko5", new Color(0.76f, 0.32f, 1.0f)), gold, grip);
 
             return new[]
             {
                 SaveWeaponData("wpn_pyro_blade", "Crimson Aether Blade", WeaponClass.Sword, 4, 48f, pyroPrefab),
                 SaveWeaponData("wpn_hydro_catalyst", "Tidecaller Grimoire Orb", WeaponClass.Catalyst, 4, 44f, hydroPrefab),
                 SaveWeaponData("wpn_electro_bow", "Stormpiercer Bow", WeaponClass.Bow, 4, 46f, electroPrefab),
-                SaveWeaponData("wpn_anemo_sword", "Zephyr Gale Edge", WeaponClass.Sword, 4, 45f, anemoPrefab)
+                SaveWeaponData("wpn_anemo_sword", "Zephyr Gale Edge", WeaponClass.Sword, 4, 45f, anemoPrefab),
+                SaveWeaponData("wpn_aurelia_polearm_5", "Celestial Gale Halberd ★5", WeaponClass.Polearm, 5, 62f, aureliaPolearm),
+                SaveWeaponData("wpn_ignia_sword_5", "Phoenix Sovereign Blade ★5", WeaponClass.Sword, 5, 66f, igniaSword),
+                SaveWeaponData("wpn_caspian_sword_5", "Abyssal Tide Sabre ★5", WeaponClass.Sword, 5, 63f, caspianSword),
+                SaveWeaponData("wpn_raiko_polearm_5", "Thunder Sovereign Naginata ★5", WeaponClass.Polearm, 5, 65f, raikoPolearm)
             };
         }
 
@@ -46,6 +61,19 @@ namespace ProjectAether.EditorTools
             AddPart(root.transform, "Crossguard", PrimitiveType.Cube, new Vector3(0f, 0.02f, 0f), new Vector3(width * 2.4f, 0.06f, 0.09f), Vector3.zero, guardMat);
             AddPart(root.transform, "Blade", PrimitiveType.Cube, new Vector3(0f, length * 0.5f + 0.04f, 0f), new Vector3(width, length, 0.035f), Vector3.zero, bladeMat);
             AddPart(root.transform, "BladeTip", PrimitiveType.Cube, new Vector3(0f, length + 0.09f, 0f), new Vector3(width * 0.72f, width * 0.72f, 0.034f), new Vector3(0f, 0f, 45f), bladeMat);
+            return SaveAndDestroy(root, $"{PREFAB_DIR}/{name}.prefab");
+        }
+
+        private static GameObject BuildPolearmPrefab(string name, Material bladeMat, Material goldMat, Material shaftMat)
+        {
+            var root = new GameObject(name);
+            AddPart(root.transform, "Shaft", PrimitiveType.Cylinder, new Vector3(0f, 0.35f, 0f), new Vector3(0.045f, 0.92f, 0.045f), Vector3.zero, shaftMat);
+            AddPart(root.transform, "ButtCap", PrimitiveType.Sphere, new Vector3(0f, -0.58f, 0f), new Vector3(0.08f, 0.11f, 0.08f), Vector3.zero, goldMat);
+            AddPart(root.transform, "Collar", PrimitiveType.Cylinder, new Vector3(0f, 1.24f, 0f), new Vector3(0.11f, 0.06f, 0.11f), Vector3.zero, goldMat);
+            AddPart(root.transform, "WingL", PrimitiveType.Cube, new Vector3(-0.11f, 1.32f, 0f), new Vector3(0.16f, 0.07f, 0.04f), new Vector3(0f, 0f, 32f), goldMat);
+            AddPart(root.transform, "WingR", PrimitiveType.Cube, new Vector3(0.11f, 1.32f, 0f), new Vector3(0.16f, 0.07f, 0.04f), new Vector3(0f, 0f, -32f), goldMat);
+            AddPart(root.transform, "SpearHead", PrimitiveType.Cube, new Vector3(0f, 1.56f, 0f), new Vector3(0.13f, 0.48f, 0.035f), Vector3.zero, bladeMat);
+            AddPart(root.transform, "SpearTip", PrimitiveType.Cube, new Vector3(0f, 1.84f, 0f), new Vector3(0.095f, 0.095f, 0.034f), new Vector3(0f, 0f, 45f), bladeMat);
             return SaveAndDestroy(root, $"{PREFAB_DIR}/{name}.prefab");
         }
 

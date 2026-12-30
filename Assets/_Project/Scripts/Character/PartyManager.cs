@@ -31,6 +31,8 @@ namespace ProjectAether.Character
         private int _activeIndex = -1;
         private float _lastSwapTime = -10f;
 
+        public int ActiveIndex => _activeIndex;
+
         public PartyMemberState ActiveMember =>
             (_members != null && _activeIndex >= 0 && _activeIndex < _members.Length)
                 ? _members[_activeIndex]
@@ -71,6 +73,35 @@ namespace ProjectAether.Character
                 target.SpawnedModel.SetActive(true);
 
             OnActiveMemberChanged?.Invoke(_activeIndex, target);
+            return true;
+        }
+
+        /// <summary>
+        /// Replaces a party slot at runtime (e.g., equipping a newly pulled 5★ character from Wish/Bag).
+        /// </summary>
+        public bool ReplaceSlot(int slotIndex, CharacterData newData, bool switchImmediately = true)
+        {
+            if (_members == null || newData == null || slotIndex < 0 || slotIndex >= _members.Length) return false;
+
+            if (_members[slotIndex]?.SpawnedModel != null)
+                Destroy(_members[slotIndex].SpawnedModel);
+
+            Transform parent = _modelAnchor != null ? _modelAnchor : transform;
+            GameObject model = newData.CharacterPrefab != null ? Instantiate(newData.CharacterPrefab, parent) : null;
+            if (model != null) model.SetActive(false);
+
+            var state = new PartyMemberState { Data = newData, CurrentHp = newData.MaxHealth, CurrentEnergy = 0f, SpawnedModel = model };
+            _members[slotIndex] = state;
+
+            if (switchImmediately || slotIndex == _activeIndex)
+            {
+                if (ActiveMember != null && ActiveMember != state && ActiveMember.SpawnedModel != null)
+                    ActiveMember.SpawnedModel.SetActive(false);
+                _activeIndex = slotIndex;
+                _lastSwapTime = Time.time;
+                if (state.SpawnedModel != null) state.SpawnedModel.SetActive(true);
+                OnActiveMemberChanged?.Invoke(_activeIndex, state);
+            }
             return true;
         }
 

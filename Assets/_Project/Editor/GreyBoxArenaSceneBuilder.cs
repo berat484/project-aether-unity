@@ -239,7 +239,8 @@ namespace ProjectAether.EditorTools
             SetRef(feedback, "_reactionBannerLabel", reactText);
 
             ArenaHudAndWorldBuilder.AddStaminaBar(hud.transform, staminaVar);
-            ArenaHudAndWorldBuilder.BuildWishAndUpgradeUi(hud.transform, inv, banner);
+            var rosterAsset = AssetDatabase.LoadAssetAtPath<CharacterRoster>($"{SO_ROOT}/Characters/MainCharacterRoster.asset");
+            ArenaHudAndWorldBuilder.BuildWishAndUpgradeUi(hud.transform, inv, player.GetComponent<PartyManager>(), rosterAsset, banner);
             ArenaHudAndWorldBuilder.BuildBossAndTorchPuzzle(
                 player.transform, inv,
                 player.GetComponent<ElementalVfxSpawner>(),

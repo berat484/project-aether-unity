@@ -24,7 +24,7 @@ namespace ProjectAether.Economy
 
         [Header("Pools (Item IDs)")]
         public string FeaturedFiveStarId = "char_aether_5";
-        public string[] StandardFiveStarIds = { "char_pyro_5", "char_hydro_5" };
+        public string[] StandardFiveStarIds = { "char_pyro_5", "char_hydro_5", "char_electro_5" };
         public string[] FeaturedFourStarIds = { "char_electro_4", "char_anemo_4" };
         public string[] ThreeStarIds = { "wpn_iron_3", "wpn_oak_3", "wpn_spark_3" };
     }

@@ -26,34 +26,75 @@ namespace ProjectAether.EditorTools
 
             var weapons = ProceduralWeaponBuilder.BuildAllElementalWeapons();
 
+            // 4 Starter 4-Star Characters
             var kael = BuildChar("char_pyro_blade", "Kael", "portrait_kael.jpg", weapons[0],
                 hairCol: new Color(0.82f, 0.18f, 0.16f), outfitCol: new Color(0.18f, 0.20f, 0.26f),
                 accentCol: new Color(0.95f, 0.30f, 0.18f), eyeCol: new Color(1.0f, 0.70f, 0.18f),
-                isFloatingWeapon: false, isFemale: false);
+                isFloatingWeapon: false, isFemale: false, isFiveStar: false);
 
             var lyra = BuildChar("char_hydro_mage", "Lyra", "portrait_lyra.jpg", weapons[1],
                 hairCol: new Color(0.18f, 0.48f, 0.88f), outfitCol: new Color(0.92f, 0.95f, 0.98f),
                 accentCol: new Color(0.20f, 0.74f, 0.98f), eyeCol: new Color(0.28f, 0.86f, 1.0f),
-                isFloatingWeapon: true, isFemale: true);
+                isFloatingWeapon: true, isFemale: true, isFiveStar: false);
 
             var sera = BuildChar("char_electro_bow", "Sera", "portrait_sera.jpg", weapons[2],
                 hairCol: new Color(0.36f, 0.20f, 0.58f), outfitCol: new Color(0.16f, 0.13f, 0.26f),
                 accentCol: new Color(0.74f, 0.36f, 0.98f), eyeCol: new Color(0.84f, 0.46f, 1.0f),
-                isFloatingWeapon: false, isFemale: true);
+                isFloatingWeapon: false, isFemale: true, isFiveStar: false);
 
             var sora = BuildChar("char_anemo_wind", "Sora", "portrait_sora.jpg", weapons[3],
                 hairCol: new Color(0.22f, 0.68f, 0.60f), outfitCol: new Color(0.90f, 0.96f, 0.94f),
                 accentCol: new Color(0.26f, 0.88f, 0.72f), eyeCol: new Color(0.32f, 0.95f, 0.76f),
-                isFloatingWeapon: false, isFemale: false);
+                isFloatingWeapon: false, isFemale: false, isFiveStar: false);
 
+            // 4 Launch 5-Star Banner Characters
+            var aurelia = BuildChar("char_aether_5", "Aurelia5", "portrait_aurelia_5.jpg", weapons[4],
+                hairCol: new Color(0.84f, 0.94f, 0.92f), outfitCol: new Color(0.95f, 0.96f, 0.98f),
+                accentCol: new Color(0.22f, 0.90f, 0.72f), eyeCol: new Color(0.28f, 0.98f, 0.78f),
+                isFloatingWeapon: false, isFemale: true, isFiveStar: true);
+
+            var ignia = BuildChar("char_pyro_5", "Ignia5", "portrait_ignia_5.jpg", weapons[5],
+                hairCol: new Color(0.88f, 0.14f, 0.16f), outfitCol: new Color(0.20f, 0.08f, 0.12f),
+                accentCol: new Color(1.0f, 0.34f, 0.14f), eyeCol: new Color(1.0f, 0.78f, 0.18f),
+                isFloatingWeapon: false, isFemale: true, isFiveStar: true);
+
+            var caspian = BuildChar("char_hydro_5", "Caspian5", "portrait_caspian_5.jpg", weapons[6],
+                hairCol: new Color(0.76f, 0.88f, 0.98f), outfitCol: new Color(0.12f, 0.20f, 0.38f),
+                accentCol: new Color(0.20f, 0.72f, 1.0f), eyeCol: new Color(0.30f, 0.88f, 1.0f),
+                isFloatingWeapon: false, isFemale: false, isFiveStar: true);
+
+            var raiko = BuildChar("char_electro_5", "Raiko5", "portrait_raiko_5.jpg", weapons[7],
+                hairCol: new Color(0.78f, 0.74f, 0.94f), outfitCol: new Color(0.14f, 0.10f, 0.26f),
+                accentCol: new Color(0.72f, 0.34f, 1.0f), eyeCol: new Color(0.88f, 0.44f, 1.0f),
+                isFloatingWeapon: false, isFemale: false, isFiveStar: true);
+
+            SaveCharacterRoster(new[] { kael, lyra, sera, sora, aurelia, ignia, caspian, raiko });
             AssetDatabase.SaveAssets();
-            Debug.Log("[ProjectAether] Built 4 stylized 3D characters (2 Female: Lyra & Sera, 2 Male: Kael & Sora) + weapons + portraits!");
+            Debug.Log("[ProjectAether] Built 8 stylized 3D characters (4x 4★ starters + 4x 5★ launch banner) + weapons + portraits!");
             return new[] { kael, lyra, sera, sora };
+        }
+
+        public static CharacterRoster SaveCharacterRoster(CharacterData[] allChars)
+        {
+            string path = $"{SO_CHAR_DIR}/MainCharacterRoster.asset";
+            var roster = AssetDatabase.LoadAssetAtPath<CharacterRoster>(path);
+            if (roster == null)
+            {
+                roster = ScriptableObject.CreateInstance<CharacterRoster>();
+                AssetDatabase.CreateAsset(roster, path);
+            }
+            roster.AllCharacters.Clear();
+            foreach (var c in allChars)
+            {
+                if (c != null) roster.AllCharacters.Add(c);
+            }
+            EditorUtility.SetDirty(roster);
+            return roster;
         }
 
         private static CharacterData BuildChar(
             string charId, string shortName, string portraitFile, WeaponData weapon,
-            Color hairCol, Color outfitCol, Color accentCol, Color eyeCol, bool isFloatingWeapon, bool isFemale)
+            Color hairCol, Color outfitCol, Color accentCol, Color eyeCol, bool isFloatingWeapon, bool isFemale, bool isFiveStar)
         {
             var skin = GetMat("Mat_AnimeSkin", new Color(0.98f, 0.86f, 0.78f));
             var gold = GetMat("Mat_ArmorGold", new Color(0.94f, 0.78f, 0.32f));
@@ -88,10 +129,16 @@ namespace ProjectAether.EditorTools
                 AddPart(torso, "ShoulderR", PrimitiveType.Sphere, new Vector3(0.27f, 0.24f, 0f), new Vector3(0.17f, 0.14f, 0.18f), Vector3.zero, gold);
             }
 
+            if (isFiveStar)
+            {
+                AddPart(torso, "FiveStarHalo", PrimitiveType.Cylinder, new Vector3(0f, 0.34f, -0.22f), new Vector3(0.56f, 0.018f, 0.56f), new Vector3(90f, 0f, 0f), gold);
+                AddPart(torso, "FiveStarBelt", PrimitiveType.Cylinder, new Vector3(0f, -0.18f, 0f), new Vector3(isFemale ? 0.30f : 0.44f, 0.04f, isFemale ? 0.25f : 0.32f), Vector3.zero, gold);
+            }
+
             // Flowing Cape
             var cape = CreatePivot(torso, "CapePivot", new Vector3(0f, 0.24f, -0.15f));
             rig.Cape = cape;
-            AddPart(cape, "CapeMesh", PrimitiveType.Cube, new Vector3(0f, -0.42f, -0.04f), new Vector3(isFemale ? 0.48f : 0.52f, 0.86f, 0.04f), Vector3.zero, accent);
+            AddPart(cape, "CapeMesh", PrimitiveType.Cube, new Vector3(0f, -0.42f, -0.04f), new Vector3(isFemale ? 0.48f : 0.52f, isFiveStar ? 0.96f : 0.86f, 0.04f), Vector3.zero, accent);
 
             // Head, Anime Hair & Eyes
             var head = CreatePivot(torso, "Head", new Vector3(0f, 0.48f, 0f));
@@ -104,6 +151,10 @@ namespace ProjectAether.EditorTools
                 AddPart(head, "HairOrnament", PrimitiveType.Sphere, new Vector3(0.17f, 0.14f, 0.02f), new Vector3(0.10f, 0.14f, 0.08f), new Vector3(0f, 0f, -20f), gold);
                 AddPart(head, "SideLockL", PrimitiveType.Capsule, new Vector3(-0.17f, -0.14f, 0.04f), new Vector3(0.09f, 0.24f, 0.09f), Vector3.zero, hair);
                 AddPart(head, "SideLockR", PrimitiveType.Capsule, new Vector3(0.17f, -0.14f, 0.04f), new Vector3(0.09f, 0.24f, 0.09f), Vector3.zero, hair);
+            }
+            if (isFiveStar)
+            {
+                AddPart(head, "CrownTiara", PrimitiveType.Cube, new Vector3(0f, 0.22f, 0.11f), new Vector3(0.22f, 0.06f, 0.05f), new Vector3(-12f, 0f, 0f), gold);
             }
             AddPart(head, "HairBangL", PrimitiveType.Cube, new Vector3(-0.11f, 0.08f, 0.15f), new Vector3(0.10f, 0.18f, 0.08f), new Vector3(8f, 0f, 18f), hair);
             AddPart(head, "HairBangR", PrimitiveType.Cube, new Vector3(0.11f, 0.08f, 0.15f), new Vector3(0.10f, 0.18f, 0.08f), new Vector3(8f, 0f, -18f), hair);
@@ -143,7 +194,9 @@ namespace ProjectAether.EditorTools
                 {
                     Transform handParent = weapon.Class == WeaponClass.Bow ? rig.LeftArmPivot : rig.RightArmPivot;
                     var mount = CreatePivot(handParent, "WeaponMount", new Vector3(0f, -0.52f, 0.06f));
-                    mount.localEulerAngles = weapon.Class == WeaponClass.Bow ? new Vector3(0f, 90f, 0f) : new Vector3(78f, 0f, 0f);
+                    mount.localEulerAngles = weapon.Class == WeaponClass.Bow
+                        ? new Vector3(0f, 90f, 0f)
+                        : (weapon.Class == WeaponClass.Polearm ? new Vector3(62f, 0f, 0f) : new Vector3(78f, 0f, 0f));
                     var inst = (GameObject)PrefabUtility.InstantiatePrefab(weapon.WeaponModelPrefab);
                     inst.transform.SetParent(mount, false);
                     rig.WeaponMount = mount;
@@ -175,9 +228,10 @@ namespace ProjectAether.EditorTools
         private static Sprite LoadPortraitSprite(string path)
         {
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            if (importer != null && (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single))
             {
                 importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
                 importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);

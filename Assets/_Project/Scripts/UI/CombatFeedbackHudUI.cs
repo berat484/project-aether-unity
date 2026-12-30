@@ -26,11 +26,17 @@ namespace ProjectAether.UI
             {
                 _party.OnActiveMemberChanged += HandleActiveMemberChanged;
                 if (_party.ActiveMember != null)
-                    HandleActiveMemberChanged(0, _party.ActiveMember);
+                    HandleActiveMemberChanged(Mathf.Max(0, _party.ActiveIndex), _party.ActiveMember);
             }
 
             if (_combatResolver != null)
                 _combatResolver.OnReactionResolved += HandleReactionResolved;
+        }
+
+        private void Start()
+        {
+            if (_party != null && _party.ActiveMember != null)
+                HandleActiveMemberChanged(Mathf.Max(0, _party.ActiveIndex), _party.ActiveMember);
         }
 
         private void OnDisable()

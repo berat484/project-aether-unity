@@ -117,7 +117,8 @@ namespace ProjectAetherServer
                 pity.PullsSinceFour = 0;
                 bool winFeatured = pity.NextFiveGuaranteed || NextCryptoDouble() < 0.5;
                 pity.NextFiveGuaranteed = !winFeatured;
-                string itemId = winFeatured ? "char_aether_5" : (NextCryptoDouble() < 0.5 ? "char_pyro_5" : "char_hydro_5");
+                string[] stdFive = { "char_pyro_5", "char_hydro_5", "char_electro_5" };
+                string itemId = winFeatured ? "char_aether_5" : stdFive[(int)(NextCryptoDouble() * stdFive.Length) % stdFive.Length];
                 return new ServerPullResult(5, itemId, winFeatured, used);
             }
 

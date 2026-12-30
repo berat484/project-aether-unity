@@ -66,7 +66,7 @@ namespace ProjectAether.EditorTools
             SetRef(ui, "_canvasGroup", container.GetComponent<CanvasGroup>());
         }
 
-        public static void BuildWishAndUpgradeUi(Transform hudRoot, PlayerInventoryManager inv, GachaBannerData banner)
+        public static void BuildWishAndUpgradeUi(Transform hudRoot, PlayerInventoryManager inv, ProjectAether.Character.PartyManager party, ProjectAether.Character.CharacterRoster rosterAsset, GachaBannerData banner)
         {
             var modalComp = hudRoot.gameObject.AddComponent<WishAndInventoryModalUI>();
 
@@ -76,20 +76,23 @@ namespace ProjectAether.EditorTools
             ort.anchoredPosition = new Vector2(-120f, -45f);
             UnityEventTools.AddPersistentListener(openBtn.onClick, modalComp.ToggleModal);
 
-            var panel = CreateUiImage(hudRoot, "WishInventoryModal", Vector2.zero, new Vector2(920f, 560f), new Color(0.08f, 0.10f, 0.15f, 0.95f)).gameObject;
-            var header = CreateText(panel.transform, "HeaderText", new Vector2(0f, 235f), new Vector2(860f, 44f), 22, TextAnchor.MiddleCenter);
-            var roster = CreateText(panel.transform, "RosterText", new Vector2(-210f, 20f), new Vector2(420f, 340f), 17, TextAnchor.UpperLeft);
-            var log = CreateText(panel.transform, "WishLogText", new Vector2(220f, 20f), new Vector2(420f, 340f), 17, TextAnchor.UpperLeft);
-            log.text = "Press Wish x1 / x10 or +1600 Shards to test live Gacha Pity!";
+            var panel = CreateUiImage(hudRoot, "WishInventoryModal", Vector2.zero, new Vector2(960f, 580f), new Color(0.08f, 0.10f, 0.15f, 0.95f)).gameObject;
+            var header = CreateText(panel.transform, "HeaderText", new Vector2(0f, 245f), new Vector2(880f, 44f), 22, TextAnchor.MiddleCenter);
+            var roster = CreateText(panel.transform, "RosterText", new Vector2(-225f, 35f), new Vector2(440f, 340f), 17, TextAnchor.UpperLeft);
+            var log = CreateText(panel.transform, "WishLogText", new Vector2(225f, 35f), new Vector2(440f, 340f), 17, TextAnchor.UpperLeft);
+            log.text = "Press Wish x1 / x10 or +1600 Shards to pull 5★ heroes, then click 'Equip Active'!";
 
-            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Wish1", "Wish x1 (160)", new Vector2(-320f, -220f), new Vector2(155f, 48f), new Color(0.24f, 0.56f, 0.88f)).onClick, modalComp.OnWishOnceClicked);
-            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Wish10", "Wish x10 (1600)", new Vector2(-150f, -220f), new Vector2(165f, 48f), new Color(0.86f, 0.62f, 0.18f)).onClick, modalComp.OnWishTenClicked);
-            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_AddShards", "+1600 Shards", new Vector2(20f, -220f), new Vector2(150f, 48f), new Color(0.24f, 0.68f, 0.45f)).onClick, modalComp.OnGrantTestShardsClicked);
-            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_UpChar", "LvUp Char", new Vector2(180f, -220f), new Vector2(140f, 48f), new Color(0.55f, 0.35f, 0.85f)).onClick, modalComp.OnUpgradeSelectedCharacterClicked);
-            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_UpWpn", "LvUp Wpn", new Vector2(330f, -220f), new Vector2(135f, 48f), new Color(0.45f, 0.45f, 0.55f)).onClick, modalComp.OnUpgradeFirstWeaponClicked);
-            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Close", "X", new Vector2(425f, 245f), new Vector2(44f, 44f), new Color(0.75f, 0.22f, 0.22f)).onClick, modalComp.ToggleModal);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Wish1", "Wish x1 (160)", new Vector2(-360f, -225f), new Vector2(145f, 46f), new Color(0.24f, 0.56f, 0.88f)).onClick, modalComp.OnWishOnceClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Wish10", "Wish x10 (1600)", new Vector2(-205f, -225f), new Vector2(150f, 46f), new Color(0.86f, 0.62f, 0.18f)).onClick, modalComp.OnWishTenClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_AddShards", "+1600 Shards", new Vector2(-50f, -225f), new Vector2(140f, 46f), new Color(0.24f, 0.68f, 0.45f)).onClick, modalComp.OnGrantTestShardsClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_NextChar", "Next Hero", new Vector2(95f, -225f), new Vector2(125f, 46f), new Color(0.32f, 0.42f, 0.62f)).onClick, modalComp.OnCycleSelectedCharacterClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_EquipChar", "Equip Active", new Vector2(235f, -225f), new Vector2(135f, 46f), new Color(0.88f, 0.42f, 0.22f)).onClick, modalComp.OnEquipSelectedToActiveSlotClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_UpChar", "LvUp Hero", new Vector2(375f, -225f), new Vector2(125f, 46f), new Color(0.55f, 0.35f, 0.85f)).onClick, modalComp.OnUpgradeSelectedCharacterClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Close", "X", new Vector2(445f, 255f), new Vector2(44f, 44f), new Color(0.75f, 0.22f, 0.22f)).onClick, modalComp.ToggleModal);
 
             SetRef(modalComp, "_inventory", inv);
+            SetRef(modalComp, "_party", party);
+            SetRef(modalComp, "_characterRoster", rosterAsset);
             SetRef(modalComp, "_activeBanner", banner);
             SetRef(modalComp, "_modalRoot", panel);
             SetRef(modalComp, "_currencyHeaderText", header);

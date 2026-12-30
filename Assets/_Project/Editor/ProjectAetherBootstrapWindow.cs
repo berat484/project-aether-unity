@@ -64,12 +64,21 @@ namespace ProjectAether.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(db);
 
-            CreateCharacter("char_pyro_blade", "Kael (Pyro Blade)", ElementType.Pyro, WeaponClass.Sword, 1100f, 135f, 40f);
-            CreateCharacter("char_hydro_mage", "Lyra (Hydro Catalyst)", ElementType.Hydro, WeaponClass.Catalyst, 950f, 115f, 80f);
-            CreateCharacter("char_electro_bow", "Sera (Electro Archer)", ElementType.Electro, WeaponClass.Bow, 920f, 128f, 60f);
-            CreateCharacter("char_anemo_wind", "Sora (Anemo Gale)", ElementType.Anemo, WeaponClass.Sword, 1020f, 110f, 140f);
+            // 4 Starter 4-Star Characters
+            CreateCharacter("char_pyro_blade", "Kael (Pyro Blade)", ElementType.Pyro, WeaponClass.Sword, 1100f, 135f, 40f, 4);
+            CreateCharacter("char_hydro_mage", "Lyra (Hydro Catalyst)", ElementType.Hydro, WeaponClass.Catalyst, 950f, 115f, 80f, 4);
+            CreateCharacter("char_electro_bow", "Sera (Electro Archer)", ElementType.Electro, WeaponClass.Bow, 920f, 128f, 60f, 4);
+            CreateCharacter("char_anemo_wind", "Sora (Anemo Gale)", ElementType.Anemo, WeaponClass.Sword, 1020f, 110f, 140f, 4);
 
-            CreateOrLoad<GachaBannerData>($"{ROOT}/Economy/Banner_WindsOfAether.asset");
+            // 4 Launch 5-Star Banner Characters
+            CreateCharacter("char_aether_5", "Aurelia ★5 (Celestial Anemo)", ElementType.Anemo, WeaponClass.Polearm, 1380f, 175f, 180f, 5);
+            CreateCharacter("char_pyro_5", "Ignia ★5 (Phoenix Pyro)", ElementType.Pyro, WeaponClass.Sword, 1450f, 188f, 90f, 5);
+            CreateCharacter("char_hydro_5", "Caspian ★5 (Abyssal Hydro)", ElementType.Hydro, WeaponClass.Sword, 1420f, 172f, 120f, 5);
+            CreateCharacter("char_electro_5", "Raiko ★5 (Thunder Electro)", ElementType.Electro, WeaponClass.Polearm, 1360f, 184f, 110f, 5);
+
+            var banner = CreateOrLoad<GachaBannerData>($"{ROOT}/Economy/Banner_WindsOfAether.asset");
+            banner.StandardFiveStarIds = new[] { "char_pyro_5", "char_hydro_5", "char_electro_5" };
+            EditorUtility.SetDirty(banner);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -95,13 +104,14 @@ namespace ProjectAether.EditorTools
             return r;
         }
 
-        private static void CreateCharacter(string id, string title, ElementType el, WeaponClass wpn, float hp, float atk, float em)
+        private static void CreateCharacter(string id, string title, ElementType el, WeaponClass wpn, float hp, float atk, float em, int rarityStars = 4)
         {
             var c = CreateOrLoad<CharacterData>($"{ROOT}/Characters/{id}.asset");
             c.CharacterId = id;
             c.DisplayName = title;
             c.Element = el;
             c.Weapon = wpn;
+            c.RarityStars = rarityStars;
             c.MaxHealth = hp;
             c.BaseAttack = atk;
             c.ElementalMastery = em;
