@@ -21,6 +21,7 @@ namespace ProjectAether.World
         [SerializeField] private ElementalVfxSpawner _vfxSpawner;
         [SerializeField] private FloatingDamageSpawner _floatingText;
         [SerializeField] private Material _enemyMaterial;
+        [SerializeField] private GameObject _enemyVisualPrefab;
 
         [Header("Challenge Config [PLACEHOLDER]")]
         [SerializeField] private float _triggerRadius = 4.5f;
@@ -102,13 +103,29 @@ namespace ProjectAether.World
             for (int i = 0; i < enemyCount; i++)
             {
                 float angle = (i / (float)enemyCount) * Mathf.PI * 2f;
-                Vector3 pos = transform.position + new Vector3(Mathf.Cos(angle) * _spawnRingRadius, 1.0f, Mathf.Sin(angle) * _spawnRingRadius);
+                Vector3 pos = transform.position + new Vector3(Mathf.Cos(angle) * _spawnRingRadius, 0f, Mathf.Sin(angle) * _spawnRingRadius);
 
-                var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                go.name = $"DomainEnemy_W{_currentWave}_{i + 1}";
-                go.transform.position = pos;
+                GameObject go;
+                if (_enemyVisualPrefab != null)
+                {
+                    go = new GameObject($"DomainEnemy_W{_currentWave}_{i + 1}");
+                    go.transform.position = pos;
+                    var col = go.AddComponent<CapsuleCollider>();
+                    col.center = new Vector3(0f, 1.0f, 0f);
+                    col.height = 2.0f;
+                    col.radius = 0.55f;
+                    var vis = Instantiate(_enemyVisualPrefab, go.transform);
+                    vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                }
+                else
+                {
+                    go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    go.name = $"DomainEnemy_W{_currentWave}_{i + 1}";
+                    go.transform.position = pos + Vector3.up;
+                    if (_enemyMaterial != null) go.GetComponent<Renderer>().sharedMaterial = _enemyMaterial;
+                }
+
                 if (enemyLayer >= 0) go.layer = enemyLayer;
-                if (_enemyMaterial != null) go.GetComponent<Renderer>().sharedMaterial = _enemyMaterial;
 
                 var hp = go.AddComponent<HealthComponent>();
                 hp.ResetHealth(hpPerEnemy);
@@ -120,7 +137,7 @@ namespace ProjectAether.World
                 _activeEnemies.Add(hp);
 
                 if (_vfxSpawner != null)
-                    _vfxSpawner.SpawnBurst(pos, ElementalVfxSpawner.GetElementColor(startingAura), 1.3f);
+                    _vfxSpawner.SpawnBurst(pos + Vector3.up, ElementalVfxSpawner.GetElementColor(startingAura), 1.3f);
             }
         }
 

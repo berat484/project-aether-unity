@@ -108,7 +108,7 @@ namespace ProjectAether.EditorTools
                     "Our records confirm the Pyro Guardian at the North Watchtower is fueling this storm. Head north past the approach camp and shatter its elemental shield!"
                 },
                 "How do I break the Pyro Guardian's shield?",
-                "Counter Pyro with Hydro or Cryo to rapidly drain its barrier. Once staggered, unleash your bursts before it rekindles its armor.",
+                "Counter Pyro with Hydro or Electro to rapidly drain its barrier. Once staggered, unleash your bursts before it rekindles its armor.",
                 "What else hides in the Sanctuary?",
                 "Two Pyro torches sit just southeast of the plaza—ignite them both to unlock a sealed chest. You can also ride the updraft behind the west cottage."
             ),

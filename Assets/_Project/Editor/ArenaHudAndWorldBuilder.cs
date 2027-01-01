@@ -182,19 +182,23 @@ namespace ProjectAether.EditorTools
             int enemyLayer = LayerMask.NameToLayer("Enemy");
             int playerLayer = LayerMask.NameToLayer("Player");
 
-            // Mechanical Boss with Pyro Shield (break with Hydro Lyra [2] -> Vaporize!)
-            var boss = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            boss.name = "Boss_PyroGuardian";
-            boss.transform.position = new Vector3(16f, 1.8f, 16f);
-            boss.transform.localScale = new Vector3(1.8f, 1.8f, 1.8f);
+            // Stylized 3D Mechanical Boss with Pyro Shield (break with Hydro Lyra [2] -> Vaporize!)
+            var enemyPrefabs = ProceduralEnemyBuilder.BuildAllEnemyPrefabs();
+            var boss = new GameObject("Boss_PyroGuardian");
+            boss.transform.position = new Vector3(16f, 0f, 16f);
             if (enemyLayer >= 0) boss.layer = enemyLayer;
-            boss.GetComponent<Renderer>().sharedMaterial = bossMat;
+            var bossCol = boss.AddComponent<CapsuleCollider>();
+            bossCol.center = new Vector3(0f, 2.0f, 0f);
+            bossCol.height = 4.0f;
+            bossCol.radius = 1.25f;
+            ProceduralEnemyBuilder.AttachVisual(boss, enemyPrefabs.BossPrefab);
+            _ = bossMat;
             boss.AddComponent<HealthComponent>();
             boss.AddComponent<ElementalAuraComponent>();
             var bossAi = boss.AddComponent<ElementalShieldBossAI>();
             SetRef(bossAi, "_inventory", inv);
             if (playerLayer >= 0) { var so = new SerializedObject(bossAi); so.FindProperty("_playerLayerMask").intValue = 1 << playerLayer; so.ApplyModifiedPropertiesWithoutUndo(); }
-            AttachOverheadHud(boss, 2.6f);
+            AttachOverheadHud(boss, 4.6f);
 
             // 2 Pyro Torches + Locked Treasure Chest Puzzle
             var t1 = CreateTorch("PyroTorch_1", new Vector3(8f, 0.8f, -5f), torchMat, enemyLayer);

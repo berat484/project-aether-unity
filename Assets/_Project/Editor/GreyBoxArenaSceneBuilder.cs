@@ -192,22 +192,34 @@ namespace ProjectAether.EditorTools
 
         private static void BuildEnemies()
         {
-            var mat = CreateCelMat("Mat_Enemy", new Color(0.28f, 0.24f, 0.34f));
+            var prefabs = ProceduralEnemyBuilder.BuildAllEnemyPrefabs();
             int enemyLayer = LayerMask.NameToLayer("Enemy");
-            Vector3[] positions = { new(4f, 1f, 8f), new(-4f, 1f, 9f), new(0f, 1f, 11f) };
+            Vector3[] positions = { new(4f, 0f, 8f), new(-4f, 0f, 9f), new(0f, 0f, 11f) };
 
             for (int i = 0; i < positions.Length; i++)
             {
-                var enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                enemy.name = $"Enemy_{i + 1}";
+                var archetype = (EnemyArchetype)(i % 3);
+                var affinity = (ElementType)((i % 3) + 1);
+
+                var enemy = new GameObject($"Enemy_{archetype}_{i + 1}");
                 enemy.transform.position = positions[i];
                 if (enemyLayer >= 0) enemy.layer = enemyLayer;
-                enemy.GetComponent<Renderer>().sharedMaterial = mat;
+
+                var col = enemy.AddComponent<CapsuleCollider>();
+                col.center = new Vector3(0f, archetype == EnemyArchetype.MeleeSlime ? 0.6f : 1.05f, 0f);
+                col.height = archetype == EnemyArchetype.MeleeSlime ? 1.2f : 2.1f;
+                col.radius = archetype == EnemyArchetype.ShieldBruiser ? 0.72f : 0.55f;
+
+                ProceduralEnemyBuilder.AttachVisual(enemy, ProceduralEnemyBuilder.GetPrefabForArchetype(prefabs, archetype), affinity);
                 enemy.AddComponent<HealthComponent>();
                 enemy.AddComponent<ElementalAuraComponent>();
-                var ai = enemy.AddComponent<BasicEnemyAI>();
+                var ai = enemy.AddComponent<EnemyArchetypeAI>();
+                var aso = new SerializedObject(ai);
+                aso.FindProperty("_archetype").enumValueIndex = (int)archetype;
+                aso.FindProperty("_affinity").enumValueIndex = (int)affinity;
+                aso.ApplyModifiedPropertiesWithoutUndo();
                 SetMask(ai, "_playerLayerMask", "Player");
-                ArenaHudAndWorldBuilder.AttachOverheadHud(enemy);
+                ArenaHudAndWorldBuilder.AttachOverheadHud(enemy, archetype == EnemyArchetype.MeleeSlime ? 1.65f : 2.65f);
             }
         }
 

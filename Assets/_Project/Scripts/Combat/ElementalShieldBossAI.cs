@@ -59,7 +59,7 @@ namespace ProjectAether.Combat
             _telegraphRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             _telegraphRing.name = "Boss_AoE_TelegraphRing";
             _telegraphRing.transform.SetParent(transform, false);
-            _telegraphRing.transform.localPosition = new Vector3(0f, -0.85f, 0f);
+            _telegraphRing.transform.localPosition = new Vector3(0f, 0.08f, 0f);
             _telegraphRing.transform.localScale = new Vector3(1f, 0.03f, 1f);
             Destroy(_telegraphRing.GetComponent<Collider>());
             var r = _telegraphRing.GetComponent<Renderer>();

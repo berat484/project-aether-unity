@@ -30,6 +30,7 @@ namespace ProjectAether.EditorTools
         private const string SO_ROOT = "Assets/_Project/ScriptableObjects";
         private const string SCENE_PATH = "Assets/_Project/Scenes/WindhavenIsland.unity";
         private const string URP_ASSET_PATH = "Assets/_Project/Settings/ProjectAether_URPAsset.asset";
+        private static ProceduralEnemyBuilder.EnemyPrefabSet _enemyPrefabs;
 
         [MenuItem("Project Aether/1-Click Build Windhaven Island (500m Vertical Slice)", priority = 0)]
         public static void BuildWindhavenIsland()
@@ -45,6 +46,7 @@ namespace ProjectAether.EditorTools
             var reactionDb = AssetDatabase.LoadAssetAtPath<ElementReactionDatabase>($"{SO_ROOT}/Elements/ElementReactionDatabase.asset");
             var banner = AssetDatabase.LoadAssetAtPath<GachaBannerData>($"{SO_ROOT}/Economy/Banner_WindsOfAether.asset");
             var roster = ProceduralAnimeCharacterBuilder.BuildAllCharactersAndWeapons();
+            _enemyPrefabs = ProceduralEnemyBuilder.BuildAllEnemyPrefabs();
             var rosterAsset = AssetDatabase.LoadAssetAtPath<CharacterRoster>($"{SO_ROOT}/Characters/MainCharacterRoster.asset");
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -220,6 +222,7 @@ namespace ProjectAether.EditorTools
             SetRef(domainComp, "_vfxSpawner", vfx);
             SetRef(domainComp, "_floatingText", dmg);
             SetRef(domainComp, "_enemyMaterial", m.Enemy);
+            SetRef(domainComp, "_enemyVisualPrefab", _enemyPrefabs.MagePrefab);
 
             // Enemy Camp #1 + Puzzle #2 (Electro Torches -> Chest #5) + Open Chest #6
             SpawnEnemyCamp(poi, "Camp_TempleRuins", new Vector3(-125f, 1f, 12f), 3, m.Enemy, 700f);
@@ -274,16 +277,18 @@ namespace ProjectAether.EditorTools
             CreateUpdraft(poi, "Updraft_TowerTier2", new Vector3(11f, 62f, 185f), 44f, m.Updraft);
             CreateUpdraft(poi, "Updraft_TowerTier3", new Vector3(0f, 102f, 180f), 42f, m.Updraft);
 
-            // Mechanical Elemental Shield Boss
+            // Stylized 3D Mechanical Elemental Shield Boss
             int enemyLayer = LayerMask.NameToLayer("Enemy");
             int playerLayer = LayerMask.NameToLayer("Player");
-            var boss = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            boss.name = "Boss_PyroGuardian";
+            var boss = new GameObject("Boss_PyroGuardian");
             boss.transform.SetParent(poi);
-            boss.transform.position = new Vector3(0f, 3.8f, 160f);
-            boss.transform.localScale = new Vector3(2.0f, 2.0f, 2.0f);
+            boss.transform.position = new Vector3(0f, 2.0f, 160f);
             if (enemyLayer >= 0) boss.layer = enemyLayer;
-            boss.GetComponent<Renderer>().sharedMaterial = m.Boss;
+            var bossCol = boss.AddComponent<CapsuleCollider>();
+            bossCol.center = new Vector3(0f, 2.0f, 0f);
+            bossCol.height = 4.0f;
+            bossCol.radius = 1.25f;
+            ProceduralEnemyBuilder.AttachVisual(boss, _enemyPrefabs.BossPrefab);
             boss.AddComponent<HealthComponent>();
             boss.AddComponent<ElementalAuraComponent>();
             var bossAi = boss.AddComponent<ElementalShieldBossAI>();
@@ -294,7 +299,7 @@ namespace ProjectAether.EditorTools
                 so.FindProperty("_playerLayerMask").intValue = 1 << playerLayer;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
-            ArenaHudAndWorldBuilder.AttachOverheadHud(boss, 2.8f);
+            ArenaHudAndWorldBuilder.AttachOverheadHud(boss, 4.6f);
 
             // Puzzle #4 (Anemo Torches -> Chest #11), Summit Luxurious Chest #10, Boss Chest #12
             var a1 = CreateTorch(poi, "Puzzle4_AnemoTorch_A", new Vector3(-18f, 2.8f, 150f), ElementType.Anemo, m.Torch);
@@ -451,27 +456,26 @@ namespace ProjectAether.EditorTools
 
         private static void SpawnEnemyCamp(Transform parent, string campName, Vector3 center, int count, Material mat, float hp)
         {
+            _ = mat;
             int enemyLayer = LayerMask.NameToLayer("Enemy");
             for (int i = 0; i < count; i++)
             {
                 float angle = (i / (float)count) * Mathf.PI * 2f;
-                Vector3 pos = center + new Vector3(Mathf.Cos(angle) * 4.8f, 0f, Mathf.Sin(angle) * 4.8f);
+                Vector3 pos = new(center.x + Mathf.Cos(angle) * 4.8f, 0f, center.z + Mathf.Sin(angle) * 4.8f);
                 var archetype = (EnemyArchetype)(i % 3);
                 var affinity = (ElementType)((i % 3) + 1); // Pyro, Hydro, Electro
 
-                PrimitiveType shape = archetype == EnemyArchetype.MeleeSlime ? PrimitiveType.Sphere : PrimitiveType.Capsule;
-                var enemy = GameObject.CreatePrimitive(shape);
-                enemy.name = $"{campName}_{archetype}_{i + 1}";
+                var enemy = new GameObject($"{campName}_{archetype}_{i + 1}");
                 enemy.transform.SetParent(parent);
                 enemy.transform.position = pos;
-                enemy.transform.localScale = archetype switch
-                {
-                    EnemyArchetype.MeleeSlime => new Vector3(1.1f, 0.8f, 1.1f),
-                    EnemyArchetype.ElementalMage => new Vector3(0.85f, 1.15f, 0.85f),
-                    _ => new Vector3(1.35f, 1.35f, 1.35f)
-                };
                 if (enemyLayer >= 0) enemy.layer = enemyLayer;
-                enemy.GetComponent<Renderer>().sharedMaterial = mat;
+
+                var col = enemy.AddComponent<CapsuleCollider>();
+                col.center = new Vector3(0f, archetype == EnemyArchetype.MeleeSlime ? 0.6f : 1.05f, 0f);
+                col.height = archetype == EnemyArchetype.MeleeSlime ? 1.2f : 2.1f;
+                col.radius = archetype == EnemyArchetype.ShieldBruiser ? 0.72f : 0.55f;
+
+                ProceduralEnemyBuilder.AttachVisual(enemy, ProceduralEnemyBuilder.GetPrefabForArchetype(_enemyPrefabs, archetype), affinity);
 
                 var hc = enemy.AddComponent<HealthComponent>();
                 var hso = new SerializedObject(hc);
@@ -485,7 +489,7 @@ namespace ProjectAether.EditorTools
                 aso.FindProperty("_affinity").enumValueIndex = (int)affinity;
                 aso.ApplyModifiedPropertiesWithoutUndo();
                 SetMask(ai, "_playerLayerMask", "Player");
-                ArenaHudAndWorldBuilder.AttachOverheadHud(enemy);
+                ArenaHudAndWorldBuilder.AttachOverheadHud(enemy, archetype == EnemyArchetype.MeleeSlime ? 1.65f : 2.65f);
             }
         }
 
