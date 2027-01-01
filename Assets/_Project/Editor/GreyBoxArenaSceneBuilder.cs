@@ -227,6 +227,8 @@ namespace ProjectAether.EditorTools
         {
             var sys = new GameObject("GameSystems");
             sys.AddComponent<ProjectAether.Audio.ProceduralAudioManager>();
+            sys.AddComponent<ProjectAether.Combat.CombatJuiceController>();
+            sys.AddComponent<ProjectAether.UI.PerformanceOverlayHUD>();
             var mock = sys.AddComponent<LocalMockBackendService>();
             SetArrayRef(mock, "_banners", new Object[] { banner });
             var inv = sys.AddComponent<PlayerInventoryManager>();

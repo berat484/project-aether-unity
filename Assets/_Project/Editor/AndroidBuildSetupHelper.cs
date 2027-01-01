@@ -66,6 +66,69 @@ namespace ProjectAether.EditorTools
                 Debug.LogError($"[ProjectAether] Android APK build failed: {report.summary.result}. Ensure Android Build Support + SDK/NDK is installed in Unity Hub.");
         }
 
+        [MenuItem("Project Aether/Build/Build Android Dev APK (Profiler Enabled)", priority = 32)]
+        public static void BuildAndroidDevApk()
+        {
+            ConfigureAndroidSettings();
+            string islandScene = "Assets/_Project/Scenes/WindhavenIsland.unity";
+            if (!File.Exists(islandScene)) WindhavenIslandSceneBuilder.BuildWindhavenIsland();
+
+            string outDir = "Builds/Android";
+            Directory.CreateDirectory(outDir);
+            string apkPath = Path.Combine(outDir, "ProjectAether_Dev.apk");
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { islandScene },
+                locationPathName = apkPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.Development | BuildOptions.ConnectWithProfiler
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result == BuildResult.Succeeded)
+                Debug.Log($"[ProjectAether] Android Dev APK built: {apkPath} ({report.summary.totalSize / (1024f * 1024f):F1} MB)");
+            else
+                Debug.LogError($"[ProjectAether] Android Dev APK failed: {report.summary.result}");
+        }
+
+        [MenuItem("Project Aether/Build/Build Windows x64 (.exe)", priority = 33)]
+        public static void BuildWindowsExecutable()
+        {
+            string islandScene = "Assets/_Project/Scenes/WindhavenIsland.unity";
+            if (!File.Exists(islandScene)) WindhavenIslandSceneBuilder.BuildWindhavenIsland();
+
+            string outDir = "Builds/Windows";
+            Directory.CreateDirectory(outDir);
+            string exePath = Path.Combine(outDir, "ProjectAether.exe");
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { islandScene },
+                locationPathName = exePath,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result == BuildResult.Succeeded)
+                Debug.Log($"[ProjectAether] Windows x64 build succeeded: {exePath} ({report.summary.totalSize / (1024f * 1024f):F1} MB)");
+            else
+                Debug.LogError($"[ProjectAether] Windows x64 build failed: {report.summary.result}. Ensure Windows Build Support is installed.");
+        }
+
+        [MenuItem("Project Aether/Build/Sync Build Settings Scene List", priority = 34)]
+        public static void SyncBuildScenesList()
+        {
+            var list = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+            string island = "Assets/_Project/Scenes/WindhavenIsland.unity";
+            string arena = "Assets/_Project/Scenes/GreyBoxArena.unity";
+            if (File.Exists(island)) list.Add(new EditorBuildSettingsScene(island, true));
+            if (File.Exists(arena)) list.Add(new EditorBuildSettingsScene(arena, true));
+            EditorBuildSettings.scenes = list.ToArray();
+            Debug.Log($"[ProjectAether] Synced {list.Count} scene(s) into Build Settings.");
+        }
+
         [MenuItem("Project Aether/Setup/Fix Input Manager Warning (Switch to New Input System)", priority = 40)]
         public static void SwitchToNewInputSystemOnly()
         {
