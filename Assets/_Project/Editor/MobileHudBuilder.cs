@@ -145,7 +145,11 @@ namespace ProjectAether.EditorTools
         private static void EnsureEventSystem()
         {
             if (Object.FindAnyObjectByType<EventSystem>() != null) return;
+#if ENABLE_INPUT_SYSTEM
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+#else
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+#endif
             Undo.RegisterCreatedObjectUndo(es, "Create EventSystem");
         }
     }

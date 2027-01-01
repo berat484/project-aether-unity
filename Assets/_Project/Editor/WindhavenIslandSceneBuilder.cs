@@ -71,6 +71,12 @@ namespace ProjectAether.EditorTools
             // Build all 5 GDD POIs
             BuildSouthPierOnboarding(worldRoot, player.transform, inv, vfx, dmg, mats);
             Transform statueTransform = BuildCentralSanctuary(worldRoot, player, inv, vfx, dmg, mats);
+            var vitals = player.AddComponent<PlayerVitalsController>();
+            SetRef(vitals, "_party", player.GetComponent<PartyManager>());
+            SetRef(vitals, "_movement", player.GetComponent<ThirdPersonMovementController>());
+            SetRef(vitals, "_stamina", player.GetComponent<StaminaController>());
+            SetRef(vitals, "_floatingText", dmg);
+            SetRef(vitals, "_respawnPoint", statueTransform);
             BuildWestSunkenTemple(worldRoot, player.transform, inv, vfx, dmg, mats);
             BuildEastCrystalWaterfall(worldRoot, player.transform, inv, vfx, dmg, mats);
             BuildNorthWatchtowerAndBoss(worldRoot, player.transform, inv, vfx, dmg, mats);
@@ -431,19 +437,35 @@ namespace ProjectAether.EditorTools
             for (int i = 0; i < count; i++)
             {
                 float angle = (i / (float)count) * Mathf.PI * 2f;
-                Vector3 pos = center + new Vector3(Mathf.Cos(angle) * 4.5f, 0f, Mathf.Sin(angle) * 4.5f);
-                var enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                enemy.name = $"{campName}_Enemy_{i + 1}";
+                Vector3 pos = center + new Vector3(Mathf.Cos(angle) * 4.8f, 0f, Mathf.Sin(angle) * 4.8f);
+                var archetype = (EnemyArchetype)(i % 3);
+                var affinity = (ElementType)((i % 3) + 1); // Pyro, Hydro, Electro
+
+                PrimitiveType shape = archetype == EnemyArchetype.MeleeSlime ? PrimitiveType.Sphere : PrimitiveType.Capsule;
+                var enemy = GameObject.CreatePrimitive(shape);
+                enemy.name = $"{campName}_{archetype}_{i + 1}";
                 enemy.transform.SetParent(parent);
                 enemy.transform.position = pos;
+                enemy.transform.localScale = archetype switch
+                {
+                    EnemyArchetype.MeleeSlime => new Vector3(1.1f, 0.8f, 1.1f),
+                    EnemyArchetype.ElementalMage => new Vector3(0.85f, 1.15f, 0.85f),
+                    _ => new Vector3(1.35f, 1.35f, 1.35f)
+                };
                 if (enemyLayer >= 0) enemy.layer = enemyLayer;
                 enemy.GetComponent<Renderer>().sharedMaterial = mat;
+
                 var hc = enemy.AddComponent<HealthComponent>();
                 var hso = new SerializedObject(hc);
-                hso.FindProperty("_maxHealth").floatValue = hp;
+                hso.FindProperty("_maxHealth").floatValue = archetype == EnemyArchetype.ShieldBruiser ? hp * 1.45f : hp;
                 hso.ApplyModifiedPropertiesWithoutUndo();
                 enemy.AddComponent<ElementalAuraComponent>();
-                var ai = enemy.AddComponent<BasicEnemyAI>();
+
+                var ai = enemy.AddComponent<EnemyArchetypeAI>();
+                var aso = new SerializedObject(ai);
+                aso.FindProperty("_archetype").enumValueIndex = (int)archetype;
+                aso.FindProperty("_affinity").enumValueIndex = (int)affinity;
+                aso.ApplyModifiedPropertiesWithoutUndo();
                 SetMask(ai, "_playerLayerMask", "Player");
                 ArenaHudAndWorldBuilder.AttachOverheadHud(enemy);
             }

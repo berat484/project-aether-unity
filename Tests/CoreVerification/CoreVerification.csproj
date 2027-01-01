@@ -12,5 +12,7 @@
     <Compile Include="..\..\Assets\_Project\Scripts\Progression\CharacterProgressionCalculator.cs" Link="Core\CharacterProgressionCalculator.cs" />
     <Compile Include="..\..\Assets\_Project\Scripts\Backend\AccountMutationHelper.cs" Link="Core\AccountMutationHelper.cs" />
     <Compile Include="..\..\Assets\_Project\Scripts\Combat\CharacterSkillKitCatalog.cs" Link="Core\CharacterSkillKitCatalog.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Economy\DailyCommissionSystem.cs" Link="Core\DailyCommissionSystem.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Economy\CosmeticShopCatalog.cs" Link="Core\CosmeticShopCatalog.cs" />
   </ItemGroup>
 </Project>

@@ -67,7 +67,13 @@ namespace ProjectAether.UI
 
         private void Update()
         {
+#if ENABLE_INPUT_SYSTEM
+            bool pressed = (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.gKey.wasPressedThisFrame)
+                || (UnityEngine.InputSystem.Gamepad.current != null && UnityEngine.InputSystem.Gamepad.current.selectButton.wasPressedThisFrame);
+            if (pressed) ToggleModal();
+#else
             if (Input.GetKeyDown(KeyCode.G)) ToggleModal();
+#endif
         }
 
         public void ToggleModal()

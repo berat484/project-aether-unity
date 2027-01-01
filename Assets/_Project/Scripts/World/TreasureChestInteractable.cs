@@ -25,6 +25,8 @@ namespace ProjectAether.World
         [SerializeField] private int _xpBookReward = 5;
         [SerializeField] private float _interactDistance = 2.6f;
 
+        public static event System.Action OnAnyChestClaimed;
+
         private bool _isUnlocked;
         private bool _isClaimed;
 
@@ -90,6 +92,7 @@ namespace ProjectAether.World
             if (_inventory != null)
                 await _inventory.GrantExplorationRewardAsync(_goldReward, _shardReward, _xpBookReward);
 
+            OnAnyChestClaimed?.Invoke();
             gameObject.SetActive(false);
         }
     }

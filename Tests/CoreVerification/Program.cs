@@ -12,6 +12,7 @@ internal static class Program
         VerifyGachaPityAndGuarantee();
         VerifyProgressionAndMutations();
         VerifyCharacterSkillKits();
+        VerifyDailyCommissionsAndCosmeticShop();
         Console.WriteLine("ALL PURE C# CORE VERIFICATION TESTS PASSED.");
         return 0;
     }
@@ -125,5 +126,35 @@ internal static class Program
         }
 
         Console.WriteLine($"[PASS] CharacterSkillKitCatalog: Verified all {heroes.Length} unique 4★ & 5★ hero kits.");
+    }
+
+    private static void VerifyDailyCommissionsAndCosmeticShop()
+    {
+        var dailies = new DailyCommissionSystem();
+        dailies.RecordProgress(CommissionType.DefeatEnemies, 5);
+        dailies.RecordProgress(CommissionType.TriggerReactions, 3);
+        dailies.RecordProgress(CommissionType.OpenChests, 1);
+
+        if (!dailies.TryClaimAllReady(out int gold, out int shards, out int xp))
+            throw new Exception("Expected all 3 dailies + completion bonus to be claimable.");
+        if (shards != 120 || gold != 12500 || xp != 5)
+            throw new Exception($"Unexpected daily rewards: Gold={gold}, Shards={shards}, XP={xp}");
+
+        // Second claim should return false (no double-claim exploit)
+        if (dailies.TryClaimAllReady(out _, out _, out _))
+            throw new Exception("Double-claim exploit detected in DailyCommissionSystem!");
+
+        // Cosmetic Shop purchase & free re-equip
+        var unlocked = new System.Collections.Generic.HashSet<string>();
+        int wallet = 10000;
+        if (!CosmeticShopCatalog.TryPurchaseOrEquip("glider_crimson_phoenix", ref wallet, unlocked, out var item, out bool purchased) || !purchased)
+            throw new Exception("Expected cosmetic glider purchase to succeed.");
+        if (wallet != 4000) throw new Exception($"Expected 4000 Gold remaining, got {wallet}");
+
+        // Re-equipping owned cosmetic must cost 0 Gold
+        if (!CosmeticShopCatalog.TryPurchaseOrEquip(item.Id, ref wallet, unlocked, out _, out bool purchasedAgain) || purchasedAgain || wallet != 4000)
+            throw new Exception("Expected owned cosmetic equip to be free.");
+
+        Console.WriteLine($"[PASS] Daily Commissions & Cosmetic Shop: Claimed +{shards} Shards, Bought '{item.DisplayName}', RemainingGold={wallet}");
     }
 }

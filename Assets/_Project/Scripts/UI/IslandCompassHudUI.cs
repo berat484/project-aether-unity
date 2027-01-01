@@ -36,7 +36,14 @@ namespace ProjectAether.UI
         {
             if (_playerTransform == null) return;
 
-            if (Input.GetKeyDown(KeyCode.T) && _statueTeleportTarget != null)
+            bool fastTravelPressed = false;
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.tKey.wasPressedThisFrame)
+                fastTravelPressed = true;
+#else
+            if (Input.GetKeyDown(KeyCode.T)) fastTravelPressed = true;
+#endif
+            if (fastTravelPressed && _statueTeleportTarget != null)
             {
                 TeleportToStatue();
             }

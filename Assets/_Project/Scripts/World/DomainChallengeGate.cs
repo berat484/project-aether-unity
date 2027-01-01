@@ -48,7 +48,14 @@ namespace ProjectAether.World
             if (Time.time < _nextAvailableTime) return;
 
             float dist = Vector3.Distance(transform.position, _playerTransform.position);
-            if (dist <= _triggerRadius && (Input.GetKeyDown(KeyCode.F) || dist <= 2.2f))
+            bool interactPressed = false;
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame) interactPressed = true;
+            if (UnityEngine.InputSystem.Gamepad.current != null && UnityEngine.InputSystem.Gamepad.current.buttonNorth.wasPressedThisFrame) interactPressed = true;
+#else
+            if (Input.GetKeyDown(KeyCode.F)) interactPressed = true;
+#endif
+            if (dist <= _triggerRadius && (interactPressed || dist <= 2.2f))
             {
                 StartChallenge();
             }

@@ -142,6 +142,39 @@ namespace ProjectAether.EditorTools
             wso.ApplyModifiedPropertiesWithoutUndo();
 
             panel.SetActive(false);
+
+            BuildDailyAndSettingsUi(hudRoot, inv, party, party != null ? party.GetComponent<ElementalCombatResolver>() : null);
+        }
+
+        public static void BuildDailyAndSettingsUi(Transform hudRoot, PlayerInventoryManager inv, ProjectAether.Character.PartyManager party, ElementalCombatResolver resolver)
+        {
+            var dailyComp = hudRoot.gameObject.AddComponent<DailyAndSettingsModalUI>();
+
+            var openBtn = CreateButton(hudRoot, "Btn_OpenDailySettings", "DAILY / MENU (Esc)", new Vector2(-360f, -45f), new Vector2(225f, 52f), new Color(0.20f, 0.34f, 0.28f, 0.92f));
+            var ort = openBtn.GetComponent<RectTransform>();
+            ort.anchorMin = ort.anchorMax = new Vector2(1f, 1f);
+            ort.anchoredPosition = new Vector2(-360f, -45f);
+            UnityEventTools.AddPersistentListener(openBtn.onClick, dailyComp.ToggleModal);
+
+            var panel = CreateUiImage(hudRoot, "DailyAndSettingsModal", Vector2.zero, new Vector2(920f, 520f), new Color(0.08f, 0.11f, 0.14f, 0.96f)).gameObject;
+            var dailyText = CreateText(panel.transform, "DailyText", new Vector2(-220f, 45f), new Vector2(430f, 320f), 17, TextAnchor.UpperLeft);
+            var settingsText = CreateText(panel.transform, "CosmeticSettingsText", new Vector2(220f, 45f), new Vector2(430f, 320f), 17, TextAnchor.UpperLeft);
+
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_ClaimDailies", "Claim Dailies", new Vector2(-330f, -185f), new Vector2(175f, 44f), new Color(0.86f, 0.62f, 0.18f)).onClick, dailyComp.OnClaimDailiesClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_NextGlider", "Next Glider", new Vector2(-145f, -185f), new Vector2(155f, 44f), new Color(0.26f, 0.48f, 0.72f)).onClick, dailyComp.OnNextGliderClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_BuyGlider", "Buy/Equip Glider", new Vector2(35f, -185f), new Vector2(180f, 44f), new Color(0.24f, 0.66f, 0.46f)).onClick, dailyComp.OnBuyOrEquipGliderClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Fps", "Cycle FPS", new Vector2(215f, -185f), new Vector2(145f, 44f), new Color(0.36f, 0.38f, 0.56f)).onClick, dailyComp.OnCycleFpsClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Vol", "Audio Vol", new Vector2(365f, -185f), new Vector2(135f, 44f), new Color(0.52f, 0.36f, 0.66f)).onClick, dailyComp.OnCycleAudioVolumeClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_Quality", "Quality", new Vector2(215f, -235f), new Vector2(145f, 38f), new Color(0.32f, 0.46f, 0.52f)).onClick, dailyComp.OnCycleQualityClicked);
+            UnityEventTools.AddPersistentListener(CreateButton(panel.transform, "Btn_CloseDaily", "X", new Vector2(425f, 225f), new Vector2(44f, 44f), new Color(0.75f, 0.22f, 0.22f)).onClick, dailyComp.ToggleModal);
+
+            SetRef(dailyComp, "_inventory", inv);
+            SetRef(dailyComp, "_party", party);
+            SetRef(dailyComp, "_combatResolver", resolver);
+            SetRef(dailyComp, "_modalRoot", panel);
+            SetRef(dailyComp, "_dailyText", dailyText);
+            SetRef(dailyComp, "_cosmeticAndSettingsText", settingsText);
+            panel.SetActive(false);
         }
 
         public static void BuildBossAndTorchPuzzle(Transform player, PlayerInventoryManager inv, ElementalVfxSpawner vfx, FloatingDamageSpawner dmg, Material bossMat, Material torchMat, Material chestMat)

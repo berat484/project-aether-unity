@@ -1,17 +1,21 @@
 #if UNITY_EDITOR
+using System.IO;
+using ProjectAether.Backend;
+using ProjectAether.Progression;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace ProjectAether.EditorTools
 {
     /// <summary>
-    /// One-click Android build configurator: sets IL2CPP, ARM64, Landscape orientation,
-    /// Minimum API 24 (Android 7.0), and ASTC texture compression for 60 FPS mobile playtesting.
+    /// One-click Android build configurator, APK builder, Unity 6 New Input System switcher,
+    /// and UGS Cloud Code live backend toggle.
     /// </summary>
     public static class AndroidBuildSetupHelper
     {
-        [MenuItem("Project Aether/Configure Android Build (IL2CPP + ARM64 + ASTC)")]
+        [MenuItem("Project Aether/Build/Configure Android Build (IL2CPP + ARM64 + ASTC)", priority = 30)]
         public static void ConfigureAndroidSettings()
         {
             PlayerSettings.companyName = "ProjectAetherStudio";
@@ -30,6 +34,95 @@ namespace ProjectAether.EditorTools
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
 
             Debug.Log("[ProjectAether] Android build settings configured: IL2CPP, ARM64, Landscape, Min API 24, ASTC.");
+        }
+
+        [MenuItem("Project Aether/Build/Build Android APK (Windhaven Island)", priority = 31)]
+        public static void BuildAndroidApk()
+        {
+            ConfigureAndroidSettings();
+
+            string islandScene = "Assets/_Project/Scenes/WindhavenIsland.unity";
+            if (!File.Exists(islandScene))
+            {
+                WindhavenIslandSceneBuilder.BuildWindhavenIsland();
+            }
+
+            string outDir = "Builds/Android";
+            Directory.CreateDirectory(outDir);
+            string apkPath = Path.Combine(outDir, "ProjectAether.apk");
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { islandScene },
+                locationPathName = apkPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result == BuildResult.Succeeded)
+                Debug.Log($"[ProjectAether] Android APK built successfully: {apkPath} ({report.summary.totalSize / (1024f * 1024f):F1} MB)");
+            else
+                Debug.LogError($"[ProjectAether] Android APK build failed: {report.summary.result}. Ensure Android Build Support + SDK/NDK is installed in Unity Hub.");
+        }
+
+        [MenuItem("Project Aether/Setup/Fix Input Manager Warning (Switch to New Input System)", priority = 40)]
+        public static void SwitchToNewInputSystemOnly()
+        {
+            var settingsAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            if (settingsAssets == null || settingsAssets.Length == 0)
+            {
+                Debug.LogWarning("[ProjectAether] Could not load ProjectSettings.asset.");
+                return;
+            }
+
+            var so = new SerializedObject(settingsAssets[0]);
+            var prop = so.FindProperty("activeInputHandler");
+            if (prop != null)
+            {
+                prop.intValue = 1; // 1 = Input System Package (New) only -> eliminates Unity 6 Input Manager warning
+                so.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.SaveAssets();
+                Debug.Log("[ProjectAether] Switched activeInputHandler to New Input System Only (1). Restart Unity Editor if prompted to clear the deprecation warning.");
+            }
+        }
+
+        [MenuItem("Project Aether/Backend/Toggle UGS Cloud Code (Define UGS_ENABLED)", priority = 50)]
+        public static void ToggleUgsCloudCodeDefine()
+        {
+            bool enabledStandalone = ToggleDefineForTarget(NamedBuildTarget.Standalone, "UGS_ENABLED");
+            ToggleDefineForTarget(NamedBuildTarget.Android, "UGS_ENABLED");
+
+            var inv = Object.FindAnyObjectByType<PlayerInventoryManager>();
+            if (inv != null)
+            {
+                MonoBehaviour targetBackend = enabledStandalone
+                    ? (MonoBehaviour)(inv.GetComponent<UgsCloudBackendService>() ?? inv.gameObject.AddComponent<UgsCloudBackendService>())
+                    : (MonoBehaviour)(inv.GetComponent<LocalMockBackendService>() ?? inv.gameObject.AddComponent<LocalMockBackendService>());
+
+                var so = new SerializedObject(inv);
+                so.FindProperty("_backendServiceComponent").objectReferenceValue = targetBackend;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Debug.Log($"[ProjectAether] UGS_ENABLED is now {(enabledStandalone ? "ENABLED (UgsCloudBackendService)" : "DISABLED (LocalMockBackendService)")}.");
+        }
+
+        private static bool ToggleDefineForTarget(NamedBuildTarget target, string symbol)
+        {
+            string current = PlayerSettings.GetScriptingDefineSymbols(target);
+            bool has = current.Contains(symbol);
+            string updated;
+            if (has)
+            {
+                updated = current.Replace(symbol + ";", "").Replace(";" + symbol, "").Replace(symbol, "");
+            }
+            else
+            {
+                updated = string.IsNullOrEmpty(current) ? symbol : current + ";" + symbol;
+            }
+            PlayerSettings.SetScriptingDefineSymbols(target, updated);
+            return !has;
         }
     }
 }

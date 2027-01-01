@@ -138,6 +138,11 @@ namespace ProjectAether.EditorTools
             SetMask(combat, "_enemyLayerMask", "Enemy");
 
             go.AddComponent<HealthComponent>();
+            var vitals = go.AddComponent<PlayerVitalsController>();
+            SetRef(vitals, "_party", party);
+            SetRef(vitals, "_movement", move);
+            SetRef(vitals, "_stamina", stamina);
+            SetRef(vitals, "_floatingText", dmgSpawner);
             var animDriver = go.AddComponent<CharacterAnimationDriver>();
             SetRef(animDriver, "_input", input);
             SetRef(animDriver, "_party", party);

@@ -128,6 +128,7 @@ namespace ProjectAether.Combat
         {
             _state = State.Dead;
             gameObject.SetActive(false);
+            EnemyArchetypeAI.NotifyEnemyDefeated();
         }
     }
 }
