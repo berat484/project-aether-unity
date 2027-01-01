@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ProjectAether.Backend;
 using ProjectAether.Combat;
+using ProjectAether.Core;
 using ProjectAether.Economy;
 using ProjectAether.Elements;
 using ProjectAether.Progression;
@@ -18,6 +19,9 @@ internal static class Program
         VerifyQuestJournalEngine();
         VerifyArtifactSetsAndCritMath();
         VerifyCookingSystem();
+        VerifyMonetizationAndAntiReplay();
+        VerifyLocalizationTable();
+        VerifyEconomyBalanceSimulation();
         Console.WriteLine("ALL PURE C# CORE VERIFICATION TESTS PASSED.");
         return 0;
     }
@@ -166,16 +170,18 @@ internal static class Program
     private static void VerifyQuestJournalEngine()
     {
         var journal = new QuestJournalEngine();
-        if (journal.Quests.Count != 3)
-            throw new Exception($"Expected 3 quests (1 main + 2 side), got {journal.Quests.Count}.");
+        if (journal.Quests.Count != 5)
+            throw new Exception($"Expected 5 quests (1 main + 4 side), got {journal.Quests.Count}.");
 
         var main = journal.Quests[0];
         var sideTemple = journal.Quests[1];
         var sideChests = journal.Quests[2];
+        var sideWaterfall = journal.Quests[3];
+        var sideWatchtower = journal.Quests[4];
         if (!main.IsMainQuest || main.Steps.Count != 4)
             throw new Exception("Expected 4-step Main Quest.");
-        if (sideTemple.IsMainQuest || sideChests.IsMainQuest)
-            throw new Exception("Expected 2 Side Quests after Main Quest.");
+        if (sideTemple.IsMainQuest || sideChests.IsMainQuest || sideWaterfall.IsMainQuest || sideWatchtower.IsMainQuest)
+            throw new Exception("Expected 4 Side Quests after Main Quest.");
 
         // Step gating: later objectives must not advance before their NPC intro step completes.
         if (journal.RecordObjective(QuestObjectiveType.TriggerReactions, 2))
@@ -199,16 +205,20 @@ internal static class Program
         if (!journal.RecordObjective(QuestObjectiveType.DefeatBoss, 1) || !main.IsComplete)
             throw new Exception("Expected defeating the boss to complete Main Quest.");
 
-        // Complete both Side Quests.
+        // Complete all 4 Side Quests (note Mira & Vael talks also unlock the 2 new side quests!).
         if (!journal.RecordNpcTalk("npc_scholar_mira") || !journal.RecordObjective(QuestObjectiveType.ClearDomain, 1) || !sideTemple.IsComplete)
             throw new Exception("Failed to complete Sunken Temple side quest.");
         if (!journal.RecordNpcTalk("npc_captain_vael") || !journal.RecordObjective(QuestObjectiveType.OpenChests, 2) || !sideChests.IsComplete)
             throw new Exception("Failed to complete Treasures of Windhaven side quest.");
+        if (!journal.RecordObjective(QuestObjectiveType.TriggerReactions, 3) || !sideWaterfall.IsComplete)
+            throw new Exception("Failed to complete Crystal Waterfall Resonance side quest.");
+        if (!journal.RecordObjective(QuestObjectiveType.DefeatBoss, 1) || !sideWatchtower.IsComplete)
+            throw new Exception("Failed to complete Guardian of the Watchtower side quest.");
 
-        // Verify combined reward totals across all 3 quests.
+        // Verify combined reward totals across all 5 quests.
         if (!journal.TryClaimCompletedRewards(out int gold, out int shards, out int xp))
             throw new Exception("Expected completed quest rewards to be claimable.");
-        if (gold != 29000 || shards != 600 || xp != 20)
+        if (gold != 46000 || shards != 940 || xp != 33)
             throw new Exception($"Unexpected quest reward totals: Gold={gold}, Shards={shards}, XP={xp}");
 
         // Double-claim guard must reject a second claim.
@@ -218,7 +228,7 @@ internal static class Program
         if (journal.GetTrackedQuest() != null)
             throw new Exception("Expected no tracked quest once all quests complete.");
 
-        Console.WriteLine($"[PASS] QuestJournalEngine: Completed 4-step Main + 2 Side Quests, Claimed Gold={gold}, Shards={shards}, XP={xp}");
+        Console.WriteLine($"[PASS] QuestJournalEngine: Completed 4-step Main + 4 Side Quests, Claimed Gold={gold}, Shards={shards}, XP={xp}");
     }
 
     private static void VerifyArtifactSetsAndCritMath()
@@ -350,6 +360,74 @@ internal static class Program
             throw new Exception("Expected consuming empty pantry entry to fail.");
 
         Console.WriteLine($"[PASS] CookingSystem: Cooked '{cooked.DisplayName}' x2, Rejected insufficient Gold, Consumed down to 0.");
+    }
+
+    private static void VerifyMonetizationAndAntiReplay()
+    {
+        var receipts = new HashSet<string>(StringComparer.Ordinal);
+        var firstTime = new HashSet<string>(StringComparer.Ordinal);
+        int gems = 0;
+        int monthlyDays = 0;
+
+        // First gem pack purchase includes first-time bonus (300 + 300 = 600).
+        if (!MonetizationCatalog.TryApplyVerifiedReceipt("rcpt_001", "gems_300", receipts, firstTime, ref gems, ref monthlyDays, out int granted1) || granted1 != 600 || gems != 600)
+            throw new Exception("First-time gems_300 bonus failed.");
+
+        // Replay of the exact same receiptId MUST be rejected.
+        if (MonetizationCatalog.TryApplyVerifiedReceipt("rcpt_001", "gems_300", receipts, firstTime, ref gems, ref monthlyDays, out _) || gems != 600)
+            throw new Exception("Receipt replay exploit detected!");
+
+        // Second unique receipt of gems_300 grants base only (300).
+        if (!MonetizationCatalog.TryApplyVerifiedReceipt("rcpt_002", "gems_300", receipts, firstTime, ref gems, ref monthlyDays, out int granted2) || granted2 != 300 || gems != 900)
+            throw new Exception("Second gems_300 purchase should grant base only.");
+
+        // Monthly blessing adds +300 gems and +30 days.
+        if (!MonetizationCatalog.TryApplyVerifiedReceipt("rcpt_003", "pass_monthly_blessing", receipts, firstTime, ref gems, ref monthlyDays, out int granted3) || granted3 != 300 || monthlyDays != 30 || gems != 1200)
+            throw new Exception("Monthly blessing application failed.");
+
+        Console.WriteLine($"[PASS] MonetizationCatalog: Gems={gems}, MonthlyDays={monthlyDays}, ReplayGuard=OK");
+    }
+
+    private static void VerifyLocalizationTable()
+    {
+        if (LocalizationTable.EntryCount < 25)
+            throw new Exception($"Expected >=25 localization keys, got {LocalizationTable.EntryCount}.");
+
+        LocalizationTable.CurrentLanguage = GameLanguage.TR;
+        if (LocalizationTable.Get("ui.wish") != "Dilek")
+            throw new Exception("Turkish localization mismatch for ui.wish.");
+
+        LocalizationTable.CurrentLanguage = GameLanguage.EN;
+        if (LocalizationTable.Get("ui.wish") != "Wish")
+            throw new Exception("English localization mismatch for ui.wish.");
+
+        // Fallback returns key cleanly for unknown keys.
+        if (LocalizationTable.Get("missing.key") != "missing.key")
+            throw new Exception("Missing key fallback failed.");
+
+        Console.WriteLine($"[PASS] LocalizationTable: Verified {LocalizationTable.EntryCount} TR/EN entries & fallback.");
+    }
+
+    private static void VerifyEconomyBalanceSimulation()
+    {
+        var casual = EconomyBalanceSimulator.Simulate(PlayerArchetype.CasualF2P);
+        var regular = EconomyBalanceSimulator.Simulate(PlayerArchetype.RegularF2P);
+        var spender = EconomyBalanceSimulator.Simulate(PlayerArchetype.LightSpender);
+
+        if (casual.PullsPer30Days < 30 || casual.PullsPer30Days > 42)
+            throw new Exception($"Casual F2P pulls/30d out of GDD band: {casual.PullsPer30Days}");
+        if (regular.PullsPer30Days < 48 || regular.PullsPer30Days > 65)
+            throw new Exception($"Regular F2P pulls/30d out of GDD band: {regular.PullsPer30Days}");
+        if (spender.PullsPer30Days < 75 || spender.PullsPer30Days > 95)
+            throw new Exception($"Light Spender pulls/30d out of GDD band: {spender.PullsPer30Days}");
+        if (casual.MaxObservedPity > 80 || regular.MaxObservedPity > 80 || spender.MaxObservedPity > 80)
+            throw new Exception("Hard pity 80 exceeded in 90-day simulation!");
+
+        Console.WriteLine(
+            $"[PASS] EconomyBalanceSimulator (90d): " +
+            $"Casual={casual.PullsPer30Days} pulls/30d ({casual.FiveStarsObtained}x5★), " +
+            $"Regular={regular.PullsPer30Days} pulls/30d ({regular.FiveStarsObtained}x5★), " +
+            $"Spender={spender.PullsPer30Days} pulls/30d ({spender.FiveStarsObtained}x5★)");
     }
 
     private static void AssertNear(float actual, float expected, float tolerance, string label)

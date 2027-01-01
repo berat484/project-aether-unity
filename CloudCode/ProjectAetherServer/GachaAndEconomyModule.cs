@@ -33,6 +33,25 @@ namespace ProjectAetherServer
             ["glider_electro_storm"] = 6000
         };
 
+        private static readonly HashSet<string> ValidBannerIds = new(StringComparer.Ordinal)
+        {
+            "banner_winds_of_aether",
+            "banner_standard"
+        };
+
+        private static readonly Dictionary<string, int> GemProductAmounts = new(StringComparer.Ordinal)
+        {
+            ["gems_60"] = 60,
+            ["gems_300"] = 300,
+            ["gems_980"] = 980,
+            ["gems_1980"] = 1980,
+            ["pass_monthly_blessing"] = 300
+        };
+
+        private const int MAX_CONVERSION_BATCH = 16000;
+        private const int DAILY_COMMISSION_SHARDS = 120;
+        private const int MONTHLY_BLESSING_DAILY_SHARDS = 90;
+
         [CloudCodeFunction("ExecuteGachaPull")]
         public async Task<string> ExecuteGachaPull(
             IExecutionContext ctx,
@@ -42,6 +61,8 @@ namespace ProjectAetherServer
         {
             if (string.IsNullOrWhiteSpace(bannerId))
                 return SerializeError("Banner ID is required.");
+            if (!ValidBannerIds.Contains(bannerId))
+                return SerializeError("Unknown or inactive banner ID.");
             if (pullCount != 1 && pullCount != 10)
                 return SerializeError("Pull count must be 1 or 10.");
 
@@ -61,6 +82,7 @@ namespace ProjectAetherServer
                 results.Add(pull);
             }
 
+            account.LastActionUtc = DateTime.UtcNow.ToString("O");
             await SaveProtectedAccountAsync(ctx, apiClient, account);
             return JsonSerializer.Serialize(new { Success = true, Results = results, UpdatedAccount = account });
         }
@@ -88,6 +110,7 @@ namespace ProjectAetherServer
             if (requiresAscension) character.AscensionRank++;
             else character.Level++;
 
+            account.LastActionUtc = DateTime.UtcNow.ToString("O");
             await SaveProtectedAccountAsync(ctx, apiClient, account);
             return JsonSerializer.Serialize(new { Success = true, UpdatedAccount = account });
         }
@@ -98,12 +121,14 @@ namespace ProjectAetherServer
             IGameApiClient apiClient,
             int amount)
         {
-            if (amount <= 0) return SerializeError("Amount must be positive.");
+            if (amount <= 0 || amount > MAX_CONVERSION_BATCH)
+                return SerializeError($"Amount must be between 1 and {MAX_CONVERSION_BATCH}.");
             var account = await LoadProtectedAccountAsync(ctx, apiClient);
             if (account.AstralGems < amount) return SerializeError("Insufficient Astral Gems.");
 
             account.AstralGems -= amount;
             account.AetherShards += amount;
+            account.LastActionUtc = DateTime.UtcNow.ToString("O");
             await SaveProtectedAccountAsync(ctx, apiClient, account);
             return JsonSerializer.Serialize(new { Success = true, UpdatedAccount = account });
         }
@@ -131,6 +156,7 @@ namespace ProjectAetherServer
             account.Gold -= goldCost;
             weapon.Level++;
 
+            account.LastActionUtc = DateTime.UtcNow.ToString("O");
             await SaveProtectedAccountAsync(ctx, apiClient, account);
             return JsonSerializer.Serialize(new { Success = true, UpdatedAccount = account });
         }
@@ -154,9 +180,66 @@ namespace ProjectAetherServer
 
             account.Gold -= goldCost;
             account.UnlockedCosmeticIds.Add(cosmeticId);
+            account.LastActionUtc = DateTime.UtcNow.ToString("O");
 
             await SaveProtectedAccountAsync(ctx, apiClient, account);
             return JsonSerializer.Serialize(new { Success = true, AlreadyOwned = false, UpdatedAccount = account });
+        }
+
+        [CloudCodeFunction("ClaimDailyCommission")]
+        public async Task<string> ClaimDailyCommission(
+            IExecutionContext ctx,
+            IGameApiClient apiClient)
+        {
+            string todayKey = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            var account = await LoadProtectedAccountAsync(ctx, apiClient);
+            if (account.DailyClaimDateKey == todayKey)
+                return SerializeError("Daily commissions already claimed for today (UTC).");
+
+            int shardBonus = DAILY_COMMISSION_SHARDS;
+            if (account.MonthlyBlessingDaysLeft > 0)
+            {
+                account.MonthlyBlessingDaysLeft--;
+                shardBonus += MONTHLY_BLESSING_DAILY_SHARDS;
+            }
+
+            account.DailyClaimDateKey = todayKey;
+            account.AetherShards += shardBonus;
+            account.Gold += 5000;
+            account.LastActionUtc = DateTime.UtcNow.ToString("O");
+
+            await SaveProtectedAccountAsync(ctx, apiClient, account);
+            return JsonSerializer.Serialize(new { Success = true, ShardsGranted = shardBonus, UpdatedAccount = account });
+        }
+
+        [CloudCodeFunction("GrantReceiptValidatedGems")]
+        public async Task<string> GrantReceiptValidatedGems(
+            IExecutionContext ctx,
+            IGameApiClient apiClient,
+            string receiptId,
+            string productId,
+            bool serverVerified)
+        {
+            if (!serverVerified)
+                return SerializeError("IAP receipt must be verified with Google Play / App Store API before granting.");
+            if (string.IsNullOrWhiteSpace(receiptId) || receiptId.Length > 128)
+                return SerializeError("Invalid receipt ID.");
+            if (string.IsNullOrWhiteSpace(productId) || !GemProductAmounts.TryGetValue(productId, out int gems))
+                return SerializeError("Unknown IAP product ID.");
+
+            var account = await LoadProtectedAccountAsync(ctx, apiClient);
+            account.ProcessedReceiptIds ??= new List<string>();
+            if (account.ProcessedReceiptIds.Contains(receiptId))
+                return SerializeError("Receipt already processed (replay rejected).");
+
+            account.ProcessedReceiptIds.Add(receiptId);
+            account.AstralGems += gems;
+            if (productId == "pass_monthly_blessing")
+                account.MonthlyBlessingDaysLeft = Math.Min(180, account.MonthlyBlessingDaysLeft + 30);
+
+            account.LastActionUtc = DateTime.UtcNow.ToString("O");
+            await SaveProtectedAccountAsync(ctx, apiClient, account);
+            return JsonSerializer.Serialize(new { Success = true, GemsGranted = gems, UpdatedAccount = account });
         }
 
         private static ServerPullResult RollCryptographic(ServerPityState pity)

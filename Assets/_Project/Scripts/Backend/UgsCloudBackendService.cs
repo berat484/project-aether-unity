@@ -102,5 +102,49 @@ namespace ProjectAether.Backend
             return new AccountMutationResponse(false, null, "UGS_ENABLED not defined.");
 #endif
         }
+
+        public async Task<AccountMutationResponse> PurchaseCosmeticAsync(string cosmeticId)
+        {
+            await EnsureSignedInAsync();
+#if UGS_ENABLED
+            var args = new Dictionary<string, object> { { "cosmeticId", cosmeticId } };
+            var json = await CloudCodeService.Instance.CallModuleEndpointAsync<string>(MODULE_NAME, "PurchaseCosmetic", args);
+            return JsonUtility.FromJson<AccountMutationResponse>(json);
+#else
+            return new AccountMutationResponse(false, null, "UGS_ENABLED not defined.");
+#endif
+        }
+
+        public async Task<AccountMutationResponse> ConvertGemsToShardsAsync(int amount)
+        {
+            await EnsureSignedInAsync();
+#if UGS_ENABLED
+            var args = new Dictionary<string, object> { { "amount", amount } };
+            var json = await CloudCodeService.Instance.CallModuleEndpointAsync<string>(MODULE_NAME, "ConvertGemsToShards", args);
+            return JsonUtility.FromJson<AccountMutationResponse>(json);
+#else
+            return new AccountMutationResponse(false, null, "UGS_ENABLED not defined.");
+#endif
+        }
+
+        public async Task<AccountMutationResponse> ClaimDailyCommissionAsync()
+        {
+            await EnsureSignedInAsync();
+#if UGS_ENABLED
+            var json = await CloudCodeService.Instance.CallModuleEndpointAsync<string>(MODULE_NAME, "ClaimDailyCommission", new Dictionary<string, object>());
+            return JsonUtility.FromJson<AccountMutationResponse>(json);
+#else
+            return new AccountMutationResponse(false, null, "UGS_ENABLED not defined.");
+#endif
+        }
+
+        public void SignOut()
+        {
+#if UGS_ENABLED
+            if (AuthenticationService.Instance.IsSignedIn)
+                AuthenticationService.Instance.SignOut();
+#endif
+            _initialized = false;
+        }
     }
 }

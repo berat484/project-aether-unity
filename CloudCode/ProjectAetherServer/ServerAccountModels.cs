@@ -13,6 +13,10 @@ namespace ProjectAetherServer
         public List<ServerMaterial> Materials { get; set; } = new();
         public Dictionary<string, ServerPityState> BannerPities { get; set; } = new();
         public List<string> UnlockedCosmeticIds { get; set; } = new();
+        public List<string> ProcessedReceiptIds { get; set; } = new();
+        public string DailyClaimDateKey { get; set; } = string.Empty;
+        public string LastActionUtc { get; set; } = string.Empty;
+        public int MonthlyBlessingDaysLeft { get; set; } = 0;
 
         public static ServerAccount CreateStarter() => new()
         {

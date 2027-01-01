@@ -142,6 +142,58 @@ namespace ProjectAether.Quests
                     }
                 }
             });
+
+            Quests.Add(new QuestRecord
+            {
+                QuestId = "sq_waterfall_resonance",
+                Title = "Crystal Waterfall Resonance",
+                IsMainQuest = false,
+                GoldReward = 7000,
+                ShardReward = 140,
+                XpBookReward = 5,
+                Steps = new List<QuestStepState>
+                {
+                    new QuestStepState
+                    {
+                        Description = "Speak with Scholar Mira at the Temple",
+                        Type = QuestObjectiveType.TalkToNpc,
+                        TargetNpcId = "npc_scholar_mira",
+                        TargetCount = 1
+                    },
+                    new QuestStepState
+                    {
+                        Description = "Trigger 3 Elemental Reactions near the waterfall",
+                        Type = QuestObjectiveType.TriggerReactions,
+                        TargetCount = 3
+                    }
+                }
+            });
+
+            Quests.Add(new QuestRecord
+            {
+                QuestId = "sq_watchtower_guardian",
+                Title = "Guardian of the Watchtower",
+                IsMainQuest = false,
+                GoldReward = 10000,
+                ShardReward = 200,
+                XpBookReward = 8,
+                Steps = new List<QuestStepState>
+                {
+                    new QuestStepState
+                    {
+                        Description = "Report to Captain Vael on the North Road",
+                        Type = QuestObjectiveType.TalkToNpc,
+                        TargetNpcId = "npc_captain_vael",
+                        TargetCount = 1
+                    },
+                    new QuestStepState
+                    {
+                        Description = "Defeat the Pyro Guardian at North Watchtower",
+                        Type = QuestObjectiveType.DefeatBoss,
+                        TargetCount = 1
+                    }
+                }
+            });
         }
 
         public bool RecordNpcTalk(string npcId)

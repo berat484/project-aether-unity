@@ -81,6 +81,7 @@ namespace ProjectAether.VFX
         {
             if (result.TriggeredReaction == null) return;
             ProjectAether.Audio.ProceduralAudioManager.PlayReaction();
+            ProjectAether.Combat.CombatJuiceController.TriggerHitImpact(isHeavy: true, isCrit: false, isReaction: true);
             SpawnBurst(worldPos, result.TriggeredReaction.FloatingTextColor, 1.5f);
         }
     }

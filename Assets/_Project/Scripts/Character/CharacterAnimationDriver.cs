@@ -24,17 +24,26 @@ namespace ProjectAether.Character
         private static readonly int HashGrounded = Animator.StringToHash("IsGrounded");
         private static readonly int HashGliding = Animator.StringToHash("IsGliding");
         private static readonly int HashClimbing = Animator.StringToHash("IsClimbing");
+        private static readonly int HashSprinting = Animator.StringToHash("IsSprinting");
         private static readonly int HashComboStep = Animator.StringToHash("ComboStep");
         private static readonly int HashAttack = Animator.StringToHash("TriggerAttack");
         private static readonly int HashSkill = Animator.StringToHash("TriggerSkill");
         private static readonly int HashBurst = Animator.StringToHash("TriggerBurst");
         private static readonly int HashJump = Animator.StringToHash("TriggerJump");
+        private static readonly int HashDash = Animator.StringToHash("TriggerDash");
+        private static readonly int HashHit = Animator.StringToHash("TriggerHit");
+        private static readonly int HashDeath = Animator.StringToHash("TriggerDeath");
+
+        public event System.Action OnAnimationHitWindow;
+        public event System.Action OnAnimationFootstep;
+        public event System.Action OnAnimationVfxCue;
 
         private CharacterController _controller;
         private Animator _activeAnimator;
         private ProceduralCharacterRig _activeProceduralRig;
         private int _comboStep;
         private float _comboResetAt;
+        private float _footstepTimer;
 
         public int CurrentComboStep => _comboStep;
 
@@ -54,6 +63,7 @@ namespace ProjectAether.Character
                 _input.OnSkillPressed += HandleSkill;
                 _input.OnBurstPressed += HandleBurst;
                 _input.OnJumpPressed += HandleJump;
+                _input.OnDashPressed += HandleDash;
             }
         }
 
@@ -66,6 +76,7 @@ namespace ProjectAether.Character
                 _input.OnSkillPressed -= HandleSkill;
                 _input.OnBurstPressed -= HandleBurst;
                 _input.OnJumpPressed -= HandleJump;
+                _input.OnDashPressed -= HandleDash;
             }
         }
 
@@ -81,10 +92,12 @@ namespace ProjectAether.Character
 
             Vector3 horizVel = _controller.velocity;
             horizVel.y = 0f;
-            float normalizedSpeed = _maxRunSpeed > 0f ? Mathf.Clamp01(horizVel.magnitude / _maxRunSpeed) : 0f;
+            float speedMag = horizVel.magnitude;
+            float normalizedSpeed = _maxRunSpeed > 0f ? Mathf.Clamp01(speedMag / _maxRunSpeed) : 0f;
             bool grounded = _controller.isGrounded;
             bool gliding = _movement != null && _movement.IsGliding;
             bool climbing = _climbing != null && _climbing.IsClimbing;
+            bool sprinting = normalizedSpeed > 0.72f && grounded && !climbing;
 
             if (_activeAnimator != null)
             {
@@ -92,13 +105,41 @@ namespace ProjectAether.Character
                 _activeAnimator.SetBool(HashGrounded, grounded);
                 _activeAnimator.SetBool(HashGliding, gliding);
                 _activeAnimator.SetBool(HashClimbing, climbing);
+                _activeAnimator.SetBool(HashSprinting, sprinting);
             }
 
             if (_activeProceduralRig != null)
             {
                 _activeProceduralRig.TickPose(normalizedSpeed, grounded, gliding, climbing, Time.deltaTime);
+                // Procedural fallback footsteps while real AnimationEvent clips are not yet bound.
+                if (grounded && !climbing && speedMag > 1.2f)
+                {
+                    _footstepTimer -= Time.deltaTime;
+                    if (_footstepTimer <= 0f)
+                    {
+                        _footstepTimer = sprinting ? 0.28f : 0.42f;
+                        OnAnimFootstep();
+                    }
+                }
+                else
+                {
+                    _footstepTimer = 0.08f;
+                }
             }
         }
+
+        public void TriggerHitReaction() => _activeAnimator?.SetTrigger(HashHit);
+        public void TriggerDeathAnimation() => _activeAnimator?.SetTrigger(HashDeath);
+
+        // AnimationEvent callbacks invoked by Mixamo / VRoid / custom FBX clips.
+        public void OnAnimFootstep()
+        {
+            Audio.ProceduralAudioManager.PlayFootstep();
+            OnAnimationFootstep?.Invoke();
+        }
+
+        public void OnAnimHitWindowOpen() => OnAnimationHitWindow?.Invoke();
+        public void OnAnimVfxTrigger() => OnAnimationVfxCue?.Invoke();
 
         private void HandleActiveMemberChanged(int _, PartyMemberState member)
         {
@@ -136,6 +177,16 @@ namespace ProjectAether.Character
             _activeProceduralRig?.TriggerSkillOrBurst(true);
         }
 
-        private void HandleJump() => _activeAnimator?.SetTrigger(HashJump);
+        private void HandleJump()
+        {
+            _activeAnimator?.SetTrigger(HashJump);
+            Audio.ProceduralAudioManager.PlayJump();
+        }
+
+        private void HandleDash()
+        {
+            _activeAnimator?.SetTrigger(HashDash);
+            Audio.ProceduralAudioManager.PlayDash();
+        }
     }
 }

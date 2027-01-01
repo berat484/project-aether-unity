@@ -17,5 +17,8 @@
     <Compile Include="..\..\Assets\_Project\Scripts\Quests\QuestModels.cs" Link="Core\QuestModels.cs" />
     <Compile Include="..\..\Assets\_Project\Scripts\Progression\ArtifactSystem.cs" Link="Core\ArtifactSystem.cs" />
     <Compile Include="..\..\Assets\_Project\Scripts\Progression\CookingSystem.cs" Link="Core\CookingSystem.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Economy\MonetizationCatalog.cs" Link="Core\MonetizationCatalog.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Economy\EconomyBalanceSimulator.cs" Link="Core\EconomyBalanceSimulator.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Core\LocalizationTable.cs" Link="Core\LocalizationTable.cs" />
   </ItemGroup>
 </Project>

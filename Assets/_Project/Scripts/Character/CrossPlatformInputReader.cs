@@ -19,6 +19,7 @@ namespace ProjectAether.Character
         public event Action OnAttackPressed;
         public event Action OnSkillPressed;
         public event Action OnBurstPressed;
+        public event Action OnDashPressed;
         public event Action<int> OnPartySlotPressed;
 
         // Called by Unity New Input System callbacks OR Mobile Virtual Joystick UI
@@ -30,6 +31,7 @@ namespace ProjectAether.Character
         public void TriggerAttack() => OnAttackPressed?.Invoke();
         public void TriggerSkill() => OnSkillPressed?.Invoke();
         public void TriggerBurst() => OnBurstPressed?.Invoke();
+        public void TriggerDash() => OnDashPressed?.Invoke();
         public void TriggerPartySlot(int slotIndex) => OnPartySlotPressed?.Invoke(slotIndex);
 
         public void ResetAll()
