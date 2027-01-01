@@ -87,7 +87,8 @@ namespace ProjectAether.Audio
             }
 
             Instance = this;
-            _sfxSource = GetComponent<AudioSource>() ?? gameObject.AddComponent<AudioSource>();
+            _sfxSource = GetComponent<AudioSource>();
+            if (_sfxSource == null) _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
             _sfxSource.spatialBlend = 0f;
 

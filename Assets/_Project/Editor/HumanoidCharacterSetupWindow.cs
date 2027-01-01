@@ -118,7 +118,8 @@ namespace ProjectAether.EditorTools
             if (!AssetDatabase.IsValidFolder("Assets/_Project/Prefabs")) AssetDatabase.CreateFolder("Assets/_Project", "Prefabs");
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(sourcePrefab);
-            var animator = instance.GetComponentInChildren<Animator>() ?? instance.AddComponent<Animator>();
+            var animator = instance.GetComponentInChildren<Animator>();
+            if (animator == null) animator = instance.AddComponent<Animator>();
             animator.runtimeAnimatorController = ctrl;
             animator.applyRootMotion = false;
 

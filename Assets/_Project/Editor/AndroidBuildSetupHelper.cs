@@ -159,9 +159,19 @@ namespace ProjectAether.EditorTools
             var inv = Object.FindAnyObjectByType<PlayerInventoryManager>();
             if (inv != null)
             {
-                MonoBehaviour targetBackend = enabledStandalone
-                    ? (MonoBehaviour)(inv.GetComponent<UgsCloudBackendService>() ?? inv.gameObject.AddComponent<UgsCloudBackendService>())
-                    : (MonoBehaviour)(inv.GetComponent<LocalMockBackendService>() ?? inv.gameObject.AddComponent<LocalMockBackendService>());
+                MonoBehaviour targetBackend;
+                if (enabledStandalone)
+                {
+                    var ugs = inv.GetComponent<UgsCloudBackendService>();
+                    if (ugs == null) ugs = inv.gameObject.AddComponent<UgsCloudBackendService>();
+                    targetBackend = ugs;
+                }
+                else
+                {
+                    var mock = inv.GetComponent<LocalMockBackendService>();
+                    if (mock == null) mock = inv.gameObject.AddComponent<LocalMockBackendService>();
+                    targetBackend = mock;
+                }
 
                 var so = new SerializedObject(inv);
                 so.FindProperty("_backendServiceComponent").objectReferenceValue = targetBackend;

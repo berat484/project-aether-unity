@@ -228,7 +228,8 @@ namespace ProjectAether.EditorTools
                 return;
             }
 
-            var lodGroup = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
+            var lodGroup = go.GetComponent<LODGroup>();
+            if (lodGroup == null) lodGroup = go.AddComponent<LODGroup>();
             var lods = new[]
             {
                 new LOD(0.45f, renderers),
