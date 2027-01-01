@@ -37,7 +37,7 @@ namespace ProjectAether.Economy
 
         public static bool TryPurchaseOrEquip(
             string cosmeticId,
-            ref int playerGold,
+            ref long playerGold,
             HashSet<string> unlockedCosmetics,
             out GliderCosmeticItem item,
             out bool wasPurchased)

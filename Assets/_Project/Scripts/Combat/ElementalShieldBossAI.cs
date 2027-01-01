@@ -12,6 +12,8 @@ namespace ProjectAether.Combat
     [RequireComponent(typeof(ElementalAuraComponent))]
     public class ElementalShieldBossAI : MonoBehaviour, IDamageable
     {
+        public static event System.Action OnBossDefeated;
+
         private enum BossState { Idle, Approach, TelegraphSlam, Cooldown, Staggered, Defeated }
 
         [Header("Dependencies")]
@@ -191,6 +193,7 @@ namespace ProjectAether.Combat
             if (_telegraphRing != null) _telegraphRing.SetActive(false);
             gameObject.SetActive(false);
             EnemyArchetypeAI.NotifyEnemyDefeated();
+            OnBossDefeated?.Invoke();
             Debug.Log($"[Boss] Guardian Defeated! Reward: +320 Aether Shards, +15,000 Gold (Weakness: {_counterElement}).");
             if (_inventory != null)
                 await _inventory.GrantExplorationRewardAsync(gold: 15000, aetherShards: 320, xpBooks: 10);

@@ -58,6 +58,8 @@ namespace ProjectAether.Elements
         [SerializeField] private ElementReactionDatabase _reactionDatabase;
         [SerializeField] private LayerMask _enemyLayerMask;
 
+        private readonly Collider[] _spreadBuffer = new Collider[16];
+
         public event Action<Vector3, ElementalHitResult> OnReactionResolved;
 
         public ElementalHitResult ResolveHit(ElementalAuraComponent targetAura, in ElementalHitRequest hit)
@@ -117,10 +119,10 @@ namespace ProjectAether.Elements
 
         private void SpreadAura(Vector3 center, float radius, ElementType elementToSpread, ElementalAuraComponent origin)
         {
-            Collider[] hits = Physics.OverlapSphere(center, radius, _enemyLayerMask);
-            for (int i = 0; i < hits.Length; i++)
+            int count = Physics.OverlapSphereNonAlloc(center, radius, _spreadBuffer, _enemyLayerMask);
+            for (int i = 0; i < count; i++)
             {
-                if (!hits[i].TryGetComponent(out ElementalAuraComponent nearby)) continue;
+                if (!_spreadBuffer[i].TryGetComponent(out ElementalAuraComponent nearby)) continue;
                 if (nearby == origin) continue;
                 nearby.ApplyAura(elementToSpread, 0.8f);
             }

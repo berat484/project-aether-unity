@@ -3,6 +3,7 @@ using ProjectAether.Audio;
 using ProjectAether.CameraSystem;
 using ProjectAether.Character;
 using ProjectAether.Elements;
+using ProjectAether.Progression;
 using ProjectAether.UI;
 using ProjectAether.VFX;
 using UnityEngine;
@@ -22,6 +23,7 @@ namespace ProjectAether.Combat
         [SerializeField] private ElementalCombatResolver _combatResolver;
         [SerializeField] private FloatingDamageSpawner _damageSpawner;
         [SerializeField] private ElementalVfxSpawner _vfxSpawner;
+        [SerializeField] private ArtifactAndCookingModalUI _statsProvider;
         [SerializeField] private LayerMask _enemyLayerMask;
 
         [Header("Attack Shapes & Multipliers [PLACEHOLDER]")]
@@ -31,6 +33,7 @@ namespace ProjectAether.Combat
         [SerializeField] private float _skillEnergyGenerated = 22f;
 
         private readonly Collider[] _hitBuffer = new Collider[24];
+        private readonly System.Random _critRng = new();
         private ThirdPersonMovementController _movement;
         private float _lastNormalAttackTime = -10f;
         private int _comboStep;
@@ -124,9 +127,11 @@ namespace ProjectAether.Combat
             // Hydro Party Heal
             if (kit.PartyHealRatio > 0f)
             {
-                _party.HealPartyPercent(kit.PartyHealRatio);
+                bool hasStats = TryGetLiveStats(member, out CharacterFinalStats stats);
+                float healRatio = hasStats ? kit.PartyHealRatio * (1f + stats.HealBonusPercent) : kit.PartyHealRatio;
+                _party.HealPartyPercent(healRatio);
                 if (_damageSpawner != null)
-                    _damageSpawner.SpawnNumber(transform.position + Vector3.up * 2.1f, $"+{(int)(kit.PartyHealRatio * 100f)}% PARTY HEAL", new Color(0.32f, 1f, 0.56f), true);
+                    _damageSpawner.SpawnNumber(transform.position + Vector3.up * 2.1f, $"+{(int)(healRatio * 100f)}% PARTY HEAL", new Color(0.32f, 1f, 0.56f), true);
             }
 
             int hits = ExecuteHitSphere(center, kit.SkillRadius, member, kit.SkillMultiplier, member.Data.Element, bypassIcd: true);
@@ -160,7 +165,11 @@ namespace ProjectAether.Combat
                 _damageSpawner.SpawnNumber(transform.position + Vector3.up * 2.2f, $"{kit.BurstName.ToUpperInvariant()}!", ElementalVfxSpawner.GetElementColor(member.Data.Element), true);
 
             if (kit.PartyHealRatio > 0f)
-                _party.HealPartyPercent(kit.PartyHealRatio * 1.4f);
+            {
+                bool hasStats = TryGetLiveStats(member, out CharacterFinalStats stats);
+                float healRatio = kit.PartyHealRatio * 1.4f * (hasStats ? (1f + stats.HealBonusPercent) : 1f);
+                _party.HealPartyPercent(healRatio);
+            }
 
             StartCoroutine(ExecuteBurstPulsesRoutine(member, kit));
         }
@@ -240,6 +249,18 @@ namespace ProjectAether.Combat
             _hitstopRoutine = null;
         }
 
+        private bool TryGetLiveStats(PartyMemberState member, out CharacterFinalStats stats)
+        {
+            if (_statsProvider != null && member != null && member.Data != null)
+            {
+                stats = _statsProvider.GetActiveCharacterStats(member.Data);
+                return true;
+            }
+
+            stats = default;
+            return false;
+        }
+
         private int ExecuteHitSphere(
             Vector3 center,
             float radius,
@@ -251,12 +272,20 @@ namespace ProjectAether.Combat
             int count = Physics.OverlapSphereNonAlloc(center, radius, _hitBuffer, _enemyLayerMask);
             int damagedCount = 0;
 
+            bool hasStats = TryGetLiveStats(attacker, out CharacterFinalStats stats);
+            float baseAttack = hasStats ? stats.TotalAttack : attacker.Data.BaseAttack;
+            float elementalMastery = hasStats ? stats.ElementalMastery : attacker.Data.ElementalMastery;
+
             for (int i = 0; i < count; i++)
             {
                 if (!_hitBuffer[i].TryGetComponent(out IDamageable damageable) || !damageable.IsAlive)
                     continue;
 
-                float rawDamage = attacker.Data.BaseAttack * damageRatio;
+                float rawDamage = baseAttack * damageRatio;
+                if (hasStats && element != ElementType.None)
+                {
+                    rawDamage *= 1f + stats.ElementalDamageBonus;
+                }
                 float totalDamage = rawDamage;
 
                 if (_combatResolver != null && _hitBuffer[i].TryGetComponent(out ElementalAuraComponent aura))
@@ -266,7 +295,7 @@ namespace ProjectAether.Combat
                         sourceId,
                         element,
                         rawDamage,
-                        attacker.Data.ElementalMastery,
+                        elementalMastery,
                         gaugeStrength: bypassIcd ? 1.5f : 1.0f,
                         bypassIcd: bypassIcd);
 
@@ -274,11 +303,25 @@ namespace ProjectAether.Combat
                     totalDamage = result.FinalHitDamage + result.BonusReactionDamage;
                 }
 
+                bool isCrit = false;
+                if (hasStats)
+                {
+                    totalDamage = ArtifactStatCalculator.RollDamageWithCrit(
+                        totalDamage,
+                        stats.CritRate,
+                        stats.CritDamage,
+                        _critRng,
+                        out isCrit);
+                }
+
                 damageable.ApplyDamage(totalDamage, transform.position);
                 if (_damageSpawner != null)
                 {
-                    Color c = ElementalVfxSpawner.GetElementColor(element);
-                    _damageSpawner.SpawnNumber(_hitBuffer[i].transform.position, $"{totalDamage:F0}", c, isLarge: bypassIcd);
+                    Color c = isCrit
+                        ? new Color(1f, 0.85f, 0.22f, 1f)
+                        : ElementalVfxSpawner.GetElementColor(element);
+                    string label = isCrit ? $"{totalDamage:F0}!" : $"{totalDamage:F0}";
+                    _damageSpawner.SpawnNumber(_hitBuffer[i].transform.position, label, c, isLarge: isCrit || bypassIcd);
                 }
                 if (_vfxSpawner != null && element != ElementType.None)
                 {

@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using ProjectAether.Backend;
 using ProjectAether.Combat;
 using ProjectAether.Economy;
 using ProjectAether.Elements;
 using ProjectAether.Progression;
+using ProjectAether.Quests;
 
 internal static class Program
 {
@@ -13,6 +15,9 @@ internal static class Program
         VerifyProgressionAndMutations();
         VerifyCharacterSkillKits();
         VerifyDailyCommissionsAndCosmeticShop();
+        VerifyQuestJournalEngine();
+        VerifyArtifactSetsAndCritMath();
+        VerifyCookingSystem();
         Console.WriteLine("ALL PURE C# CORE VERIFICATION TESTS PASSED.");
         return 0;
     }
@@ -61,7 +66,7 @@ internal static class Program
     private static void VerifyProgressionAndMutations()
     {
         var acc = AccountMutationHelper.CreateStarterAccount();
-        if (acc.Characters.Count < 2) throw new Exception("Expected at least 2 starter characters.");
+        if (acc.Characters.Count != 4) throw new Exception($"Expected 4 starter characters, got {acc.Characters.Count}.");
 
         // Upgrade starter character from Lv 1 -> Lv 20, then trigger Ascension at Lv 20
         acc.Gold = 100000;
@@ -146,15 +151,210 @@ internal static class Program
 
         // Cosmetic Shop purchase & free re-equip
         var unlocked = new System.Collections.Generic.HashSet<string>();
-        int wallet = 10000;
+        long wallet = 10000L;
         if (!CosmeticShopCatalog.TryPurchaseOrEquip("glider_crimson_phoenix", ref wallet, unlocked, out var item, out bool purchased) || !purchased)
             throw new Exception("Expected cosmetic glider purchase to succeed.");
-        if (wallet != 4000) throw new Exception($"Expected 4000 Gold remaining, got {wallet}");
+        if (wallet != 4000L) throw new Exception($"Expected 4000 Gold remaining, got {wallet}");
 
         // Re-equipping owned cosmetic must cost 0 Gold
-        if (!CosmeticShopCatalog.TryPurchaseOrEquip(item.Id, ref wallet, unlocked, out _, out bool purchasedAgain) || purchasedAgain || wallet != 4000)
+        if (!CosmeticShopCatalog.TryPurchaseOrEquip(item.Id, ref wallet, unlocked, out _, out bool purchasedAgain) || purchasedAgain || wallet != 4000L)
             throw new Exception("Expected owned cosmetic equip to be free.");
 
         Console.WriteLine($"[PASS] Daily Commissions & Cosmetic Shop: Claimed +{shards} Shards, Bought '{item.DisplayName}', RemainingGold={wallet}");
+    }
+
+    private static void VerifyQuestJournalEngine()
+    {
+        var journal = new QuestJournalEngine();
+        if (journal.Quests.Count != 3)
+            throw new Exception($"Expected 3 quests (1 main + 2 side), got {journal.Quests.Count}.");
+
+        var main = journal.Quests[0];
+        var sideTemple = journal.Quests[1];
+        var sideChests = journal.Quests[2];
+        if (!main.IsMainQuest || main.Steps.Count != 4)
+            throw new Exception("Expected 4-step Main Quest.");
+        if (sideTemple.IsMainQuest || sideChests.IsMainQuest)
+            throw new Exception("Expected 2 Side Quests after Main Quest.");
+
+        // Step gating: later objectives must not advance before their NPC intro step completes.
+        if (journal.RecordObjective(QuestObjectiveType.TriggerReactions, 2))
+            throw new Exception("Step gating violated: TriggerReactions progressed before Elder Lyris talk.");
+        if (journal.RecordObjective(QuestObjectiveType.ClearDomain, 1))
+            throw new Exception("Step gating violated: ClearDomain progressed before Scholar Mira talk.");
+        if (journal.RecordObjective(QuestObjectiveType.OpenChests, 2))
+            throw new Exception("Step gating violated: OpenChests progressed before Captain Vael talk.");
+        if (main.CurrentStepIndex != 0)
+            throw new Exception("Expected Main Quest to stay on step 0.");
+
+        // Complete Main Quest in order (4 steps).
+        if (!journal.RecordNpcTalk("npc_elder_lyris") || main.CurrentStepIndex != 1)
+            throw new Exception("Expected Elder Lyris talk to advance Main Quest to step 1.");
+        if (!journal.RecordObjective(QuestObjectiveType.TriggerReactions, 1) || main.CurrentStepIndex != 1)
+            throw new Exception("Expected 1/2 Elemental Reactions to remain on step 1.");
+        if (!journal.RecordObjective(QuestObjectiveType.TriggerReactions, 1) || main.CurrentStepIndex != 2)
+            throw new Exception("Expected 2/2 Elemental Reactions to advance Main Quest to step 2.");
+        if (!journal.RecordNpcTalk("npc_archivist_orin") || main.CurrentStepIndex != 3)
+            throw new Exception("Expected Archivist Orin talk to advance Main Quest to step 3.");
+        if (!journal.RecordObjective(QuestObjectiveType.DefeatBoss, 1) || !main.IsComplete)
+            throw new Exception("Expected defeating the boss to complete Main Quest.");
+
+        // Complete both Side Quests.
+        if (!journal.RecordNpcTalk("npc_scholar_mira") || !journal.RecordObjective(QuestObjectiveType.ClearDomain, 1) || !sideTemple.IsComplete)
+            throw new Exception("Failed to complete Sunken Temple side quest.");
+        if (!journal.RecordNpcTalk("npc_captain_vael") || !journal.RecordObjective(QuestObjectiveType.OpenChests, 2) || !sideChests.IsComplete)
+            throw new Exception("Failed to complete Treasures of Windhaven side quest.");
+
+        // Verify combined reward totals across all 3 quests.
+        if (!journal.TryClaimCompletedRewards(out int gold, out int shards, out int xp))
+            throw new Exception("Expected completed quest rewards to be claimable.");
+        if (gold != 29000 || shards != 600 || xp != 20)
+            throw new Exception($"Unexpected quest reward totals: Gold={gold}, Shards={shards}, XP={xp}");
+
+        // Double-claim guard must reject a second claim.
+        if (journal.TryClaimCompletedRewards(out int gold2, out int shards2, out int xp2) || gold2 != 0 || shards2 != 0 || xp2 != 0)
+            throw new Exception("Double-claim exploit detected in QuestJournalEngine!");
+
+        if (journal.GetTrackedQuest() != null)
+            throw new Exception("Expected no tracked quest once all quests complete.");
+
+        Console.WriteLine($"[PASS] QuestJournalEngine: Completed 4-step Main + 2 Side Quests, Claimed Gold={gold}, Shards={shards}, XP={xp}");
+    }
+
+    private static void VerifyArtifactSetsAndCritMath()
+    {
+        var starters = ArtifactStatCalculator.CreateStarterArtifacts();
+        if (starters.Count != 4)
+            throw new Exception($"Expected 4 starter artifacts, got {starters.Count}.");
+
+        // 2pc CrimsonEmber (+15% ATK) + 2pc StormCaller (+12% Crit Rate).
+        var stats2pc = ArtifactStatCalculator.ComputeFinalStats(
+            baseHp: 1000f,
+            baseAtk: 100f,
+            baseEm: 20f,
+            charLevel: 1,
+            charAscension: 0,
+            weaponBaseAtk: 48f,
+            weaponLevel: 1,
+            equippedArtifacts: starters);
+
+        if (!stats2pc.ActiveSetBonusesSummary.Contains("CrimsonEmber (2pc)") ||
+            !stats2pc.ActiveSetBonusesSummary.Contains("StormCaller (2pc)"))
+            throw new Exception($"Expected 2pc CrimsonEmber + 2pc StormCaller bonuses, got '{stats2pc.ActiveSetBonusesSummary}'.");
+
+        AssertNear(stats2pc.MaxHp, 1957f, 0.01f, "2pc MaxHp");
+        AssertNear(stats2pc.TotalAttack, 260.06f, 0.02f, "2pc TotalAttack");
+        AssertNear(stats2pc.CritRate, 0.275f, 0.001f, "2pc CritRate");
+        AssertNear(stats2pc.CritDamage, 0.65f, 0.001f, "2pc CritDamage");
+        AssertNear(stats2pc.ElementalMastery, 60f, 0.01f, "2pc ElementalMastery");
+
+        // 4pc CrimsonEmber bonus (+25% Elemental Damage Bonus).
+        var crimson4 = new List<ArtifactRecord>
+        {
+            new ArtifactRecord { Uid = "c1", SetId = ArtifactSetId.CrimsonEmber, Slot = ArtifactSlot.Flower },
+            new ArtifactRecord { Uid = "c2", SetId = ArtifactSetId.CrimsonEmber, Slot = ArtifactSlot.Feather },
+            new ArtifactRecord { Uid = "c3", SetId = ArtifactSetId.CrimsonEmber, Slot = ArtifactSlot.Sands },
+            new ArtifactRecord { Uid = "c4", SetId = ArtifactSetId.CrimsonEmber, Slot = ArtifactSlot.Goblet }
+        };
+        var stats4pc = ArtifactStatCalculator.ComputeFinalStats(1000f, 100f, 0f, 1, 0, 0f, 1, crimson4);
+        if (!stats4pc.ActiveSetBonusesSummary.Contains("CrimsonEmber (4pc)"))
+            throw new Exception($"Expected CrimsonEmber (4pc), got '{stats4pc.ActiveSetBonusesSummary}'.");
+        AssertNear(stats4pc.ElementalDamageBonus, 0.25f, 0.001f, "4pc CrimsonEmber ElemDmgBonus");
+        AssertNear(stats4pc.TotalAttack, 115f, 0.01f, "4pc CrimsonEmber TotalAttack");
+
+        // Artifact level-up cost & stat scaling.
+        long gold = 10000L;
+        int expectedCost = ArtifactStatCalculator.GetUpgradeGoldCost(1);
+        if (expectedCost != 750)
+            throw new Exception($"Expected Lv1->Lv2 artifact cost 750, got {expectedCost}.");
+        var flower = starters[0];
+        float prevHp = flower.FlatHp, prevAtk = flower.FlatAtk, prevCr = flower.CritRate, prevEm = flower.ElementalMastery;
+        if (!ArtifactStatCalculator.TryUpgradeArtifact(flower, ref gold, out string err))
+            throw new Exception($"Artifact upgrade failed: {err}");
+        if (gold != 9250L || flower.Level != 2)
+            throw new Exception($"Expected gold=9250 and Level=2, got gold={gold}, Level={flower.Level}.");
+        AssertNear(flower.FlatHp, prevHp + 45f, 0.001f, "Upgraded FlatHp");
+        AssertNear(flower.FlatAtk, prevAtk + 6f, 0.001f, "Upgraded FlatAtk");
+        AssertNear(flower.CritRate, prevCr + 0.008f, 0.0001f, "Upgraded CritRate");
+        AssertNear(flower.ElementalMastery, prevEm + 5f, 0.001f, "Upgraded EM");
+
+        // Insufficient gold rejection must leave artifact unchanged.
+        long brokeGold = 100L;
+        if (ArtifactStatCalculator.TryUpgradeArtifact(flower, ref brokeGold, out _) || flower.Level != 2 || brokeGold != 100L)
+            throw new Exception("Expected artifact upgrade to fail cleanly on insufficient gold.");
+
+        // Deterministic crit roll verification.
+        float guaranteedCrit = ArtifactStatCalculator.RollDamageWithCrit(100f, 1.0f, 0.75f, new Random(42), out bool hitCrit);
+        if (!hitCrit) throw new Exception("Expected 100% crit rate to always crit.");
+        AssertNear(guaranteedCrit, 175f, 0.01f, "Guaranteed crit damage");
+
+        float noCrit = ArtifactStatCalculator.RollDamageWithCrit(100f, 0.0f, 0.75f, new Random(42), out bool missedCrit);
+        if (missedCrit) throw new Exception("Expected 0% crit rate to never crit.");
+        AssertNear(noCrit, 100f, 0.01f, "Non-crit damage");
+
+        var rngA = new Random(2027);
+        var rngB = new Random(2027);
+        int crits = 0;
+        for (int i = 0; i < 1000; i++)
+        {
+            float dmgA = ArtifactStatCalculator.RollDamageWithCrit(100f, 0.25f, 1.0f, rngA, out bool critA);
+            float dmgB = ArtifactStatCalculator.RollDamageWithCrit(100f, 0.25f, 1.0f, rngB, out bool critB);
+            if (critA != critB || Math.Abs(dmgA - dmgB) > 0.001f)
+                throw new Exception("Crit roll is not deterministic for identical RNG seed!");
+            if (critA)
+            {
+                AssertNear(dmgA, 200f, 0.001f, "Seeded crit hit");
+                crits++;
+            }
+            else
+            {
+                AssertNear(dmgA, 100f, 0.001f, "Seeded non-crit hit");
+            }
+        }
+        if (crits < 180 || crits > 320)
+            throw new Exception($"Unexpected crit count out of 1000 at 25%: {crits}");
+
+        Console.WriteLine($"[PASS] ArtifactSetsAndCritMath: 2pc ATK={stats2pc.TotalAttack:F2}, CR={stats2pc.CritRate * 100f:F1}%, 4pc ElemBonus=+{stats4pc.ElementalDamageBonus * 100f:F0}%, LvUpCost={expectedCost}, SeededCrits={crits}/1000");
+    }
+
+    private static void VerifyCookingSystem()
+    {
+        if (CookingCatalog.Recipes.Length != 4)
+            throw new Exception($"Expected 4 recipes, got {CookingCatalog.Recipes.Length}.");
+
+        long gold = 1500L;
+        var pantry = new Dictionary<string, int>();
+
+        // Cook Windhaven Roast twice (750 Gold each).
+        if (!CookingCatalog.TryCookRecipe("food_windhaven_roast", ref gold, pantry, out var cooked) || gold != 750L || pantry["food_windhaven_roast"] != 1)
+            throw new Exception("First Windhaven Roast cook failed or wrong gold/pantry state.");
+        if (!CookingCatalog.TryCookRecipe("food_windhaven_roast", ref gold, pantry, out _) || gold != 0L || pantry["food_windhaven_roast"] != 2)
+            throw new Exception("Second Windhaven Roast cook failed or wrong gold/pantry state.");
+
+        // Insufficient gold rejection.
+        if (CookingCatalog.TryCookRecipe("food_windhaven_roast", ref gold, pantry, out _) || gold != 0L || pantry["food_windhaven_roast"] != 2)
+            throw new Exception("Expected cooking with 0 Gold to fail without mutating pantry.");
+        long partialGold = 500L;
+        if (CookingCatalog.TryCookRecipe("food_sanctuary_elixir", ref partialGold, pantry, out _) || partialGold != 500L || pantry.ContainsKey("food_sanctuary_elixir"))
+            throw new Exception("Expected cooking Sanctuary Elixir with 500 Gold to fail.");
+
+        // Consume pantry items down to 0, then verify empty consumption fails.
+        if (!CookingCatalog.TryConsumeFood("food_windhaven_roast", pantry, out var eaten) || pantry["food_windhaven_roast"] != 1)
+            throw new Exception("First consume failed or pantry did not decrement to 1.");
+        AssertNear(eaten.AtkBuffPercent, 0.20f, 0.001f, "Roast AtkBuffPercent");
+        AssertNear(eaten.BuffDurationSeconds, 180f, 0.001f, "Roast BuffDurationSeconds");
+
+        if (!CookingCatalog.TryConsumeFood("food_windhaven_roast", pantry, out _) || pantry["food_windhaven_roast"] != 0)
+            throw new Exception("Second consume failed or pantry did not decrement to 0.");
+        if (CookingCatalog.TryConsumeFood("food_windhaven_roast", pantry, out _) || pantry["food_windhaven_roast"] != 0)
+            throw new Exception("Expected consuming empty pantry entry to fail.");
+
+        Console.WriteLine($"[PASS] CookingSystem: Cooked '{cooked.DisplayName}' x2, Rejected insufficient Gold, Consumed down to 0.");
+    }
+
+    private static void AssertNear(float actual, float expected, float tolerance, string label)
+    {
+        if (Math.Abs(actual - expected) > tolerance)
+            throw new Exception($"{label}: expected {expected}, got {actual} (tol {tolerance}).");
     }
 }

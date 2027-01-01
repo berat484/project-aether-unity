@@ -25,6 +25,14 @@ namespace ProjectAetherServer
         private const int HARD_PITY_FIVE = 80;
         private const int HARD_PITY_FOUR = 10;
 
+        private static readonly Dictionary<string, long> CosmeticGoldPrices = new(StringComparer.Ordinal)
+        {
+            ["glider_azure_celestial"] = 4000,
+            ["glider_crimson_phoenix"] = 6000,
+            ["glider_golden_sovereign"] = 8000,
+            ["glider_electro_storm"] = 6000
+        };
+
         [CloudCodeFunction("ExecuteGachaPull")]
         public async Task<string> ExecuteGachaPull(
             IExecutionContext ctx,
@@ -32,6 +40,8 @@ namespace ProjectAetherServer
             string bannerId,
             int pullCount)
         {
+            if (string.IsNullOrWhiteSpace(bannerId))
+                return SerializeError("Banner ID is required.");
             if (pullCount != 1 && pullCount != 10)
                 return SerializeError("Pull count must be 1 or 10.");
 
@@ -98,6 +108,57 @@ namespace ProjectAetherServer
             return JsonSerializer.Serialize(new { Success = true, UpdatedAccount = account });
         }
 
+        [CloudCodeFunction("UpgradeWeaponLevel")]
+        public async Task<string> UpgradeWeaponLevel(
+            IExecutionContext ctx,
+            IGameApiClient apiClient,
+            string weaponUid)
+        {
+            if (string.IsNullOrWhiteSpace(weaponUid))
+                return SerializeError("Weapon UID is required.");
+
+            var account = await LoadProtectedAccountAsync(ctx, apiClient);
+            var weapon = account.Weapons.Find(w => w.Uid == weaponUid);
+            if (weapon == null) return SerializeError("Weapon not found.");
+            if (weapon.Level >= 80) return SerializeError("Weapon max level reached.");
+
+            int ores = Math.Max(1, (int)Math.Ceiling(Math.Pow(weapon.Level, 1.2) * 0.3));
+            int goldCost = ores * 300;
+
+            if (account.Gold < goldCost) return SerializeError("Insufficient Gold.");
+            if (!account.TryConsumeMaterial("mat_enhance_ore", ores)) return SerializeError("Insufficient Enhancement Ore.");
+
+            account.Gold -= goldCost;
+            weapon.Level++;
+
+            await SaveProtectedAccountAsync(ctx, apiClient, account);
+            return JsonSerializer.Serialize(new { Success = true, UpdatedAccount = account });
+        }
+
+        [CloudCodeFunction("PurchaseCosmetic")]
+        public async Task<string> PurchaseCosmetic(
+            IExecutionContext ctx,
+            IGameApiClient apiClient,
+            string cosmeticId)
+        {
+            if (string.IsNullOrWhiteSpace(cosmeticId) || !CosmeticGoldPrices.TryGetValue(cosmeticId, out long goldCost))
+                return SerializeError("Unknown cosmetic ID.");
+
+            var account = await LoadProtectedAccountAsync(ctx, apiClient);
+            account.UnlockedCosmeticIds ??= new List<string>();
+            if (account.UnlockedCosmeticIds.Contains(cosmeticId))
+                return JsonSerializer.Serialize(new { Success = true, AlreadyOwned = true, UpdatedAccount = account });
+
+            if (account.Gold < goldCost)
+                return SerializeError("Insufficient Gold.");
+
+            account.Gold -= goldCost;
+            account.UnlockedCosmeticIds.Add(cosmeticId);
+
+            await SaveProtectedAccountAsync(ctx, apiClient, account);
+            return JsonSerializer.Serialize(new { Success = true, AlreadyOwned = false, UpdatedAccount = account });
+        }
+
         private static ServerPullResult RollCryptographic(ServerPityState pity)
         {
             pity.PullsSinceFive++;
@@ -126,7 +187,7 @@ namespace ProjectAetherServer
             {
                 int used = pity.PullsSinceFour;
                 pity.PullsSinceFour = 0;
-                string itemId = NextCryptoDouble() < 0.5 ? "char_electro_4" : "char_anemo_4";
+                string itemId = NextCryptoDouble() < 0.5 ? "char_electro_bow" : "char_anemo_wind";
                 return new ServerPullResult(4, itemId, false, used);
             }
 

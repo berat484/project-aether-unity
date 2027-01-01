@@ -237,8 +237,9 @@ namespace ProjectAether.EditorTools
 
             var activeText = CreateHudText(hud.transform, "ActiveCharText", new Vector2(120f, -38f), new Vector2(0f, 1f), 28);
             var reactText = CreateHudText(hud.transform, "ReactionText", new Vector2(0f, 140f), new Vector2(0.5f, 0.5f), 38);
+            var party = player.GetComponent<PartyManager>();
             var feedback = hud.AddComponent<CombatFeedbackHudUI>();
-            SetRef(feedback, "_party", player.GetComponent<PartyManager>());
+            SetRef(feedback, "_party", party);
             SetRef(feedback, "_combatResolver", player.GetComponent<ElementalCombatResolver>());
             SetRef(feedback, "_activePortraitImage", portraitImg);
             SetRef(feedback, "_activeCharacterLabel", activeText);
@@ -246,7 +247,7 @@ namespace ProjectAether.EditorTools
 
             ArenaHudAndWorldBuilder.AddStaminaBar(hud.transform, staminaVar);
             var rosterAsset = AssetDatabase.LoadAssetAtPath<CharacterRoster>($"{SO_ROOT}/Characters/MainCharacterRoster.asset");
-            ArenaHudAndWorldBuilder.BuildWishAndUpgradeUi(hud.transform, inv, player.GetComponent<PartyManager>(), rosterAsset, banner);
+            ArenaHudAndWorldBuilder.BuildWishAndUpgradeUi(hud.transform, inv, party, rosterAsset, banner);
             ArenaHudAndWorldBuilder.BuildBossAndTorchPuzzle(
                 player.transform, inv,
                 player.GetComponent<ElementalVfxSpawner>(),
@@ -254,6 +255,9 @@ namespace ProjectAether.EditorTools
                 CreateCelMat("Mat_BossPyro", new Color(0.72f, 0.16f, 0.16f)),
                 CreateCelMat("Mat_TorchUnlit", new Color(0.32f, 0.30f, 0.35f)),
                 CreateCelMat("Mat_ChestLocked", new Color(0.35f, 0.28f, 0.42f)));
+            PartySidebarHudBuilder.BuildPartySidebarHud(hud.transform, party);
+            var statsModal = ArtifactAndCookingBuilder.BuildCampfiresAndModal(null, hud.transform, player.transform, inv, party);
+            SetRef(player.GetComponent<PlayerCombatController>(), "_statsProvider", statsModal);
         }
 
         private static CharacterData WireCharPrefab(string assetPath, string tag, Color color)

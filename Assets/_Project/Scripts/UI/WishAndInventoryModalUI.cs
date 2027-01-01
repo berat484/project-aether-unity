@@ -364,7 +364,7 @@ namespace ProjectAether.UI
             _wishRevealRoutine = null;
         }
 
-        private WeaponInstanceRecord EnsureSelectedWeapon(PlayerAccountSaveData acc)
+        private OwnedWeaponRecord EnsureSelectedWeapon(PlayerAccountSaveData acc)
         {
             if (acc.Weapons == null || acc.Weapons.Count == 0) return null;
             var found = acc.Weapons.Find(w => w.Uid == _selectedWeaponUid);

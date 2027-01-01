@@ -81,8 +81,20 @@ namespace ProjectAether.EditorTools
             BuildEastCrystalWaterfall(worldRoot, player.transform, inv, vfx, dmg, mats);
             BuildNorthWatchtowerAndBoss(worldRoot, player.transform, inv, vfx, dmg, mats);
 
-            // Build HUD + Compass + Wish/Party/Weapon Modal + Mobile HUD
-            var hud = BuildMainHud(player, staminaVar, inv, rosterAsset, banner, statueTransform);
+            // Populate cel-shaded environment props and Day/Night atmosphere cycle
+            Light sunLight = null;
+            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (light.type == LightType.Directional)
+                {
+                    sunLight = light;
+                    break;
+                }
+            }
+            WindhavenEnvironmentPropsBuilder.BuildEnvironmentProps(worldRoot, sunLight);
+
+            // Build HUD + Compass + Wish/Party/Weapon Modal + Party Sidebar + Minimap + NPCs/Quests + Artifacts/Cooking + Mobile HUD
+            var hud = BuildMainHud(worldRoot, player, staminaVar, inv, rosterAsset, banner, statueTransform);
             _ = hud;
             _ = orbitCam;
             MobileHudBuilder.CreateMobileHud();
@@ -372,7 +384,7 @@ namespace ProjectAether.EditorTools
             return cam;
         }
 
-        private static GameObject BuildMainHud(GameObject player, FloatVariable staminaVar, PlayerInventoryManager inv, CharacterRoster rosterAsset, GachaBannerData banner, Transform statueTransform)
+        private static GameObject BuildMainHud(Transform worldRoot, GameObject player, FloatVariable staminaVar, PlayerInventoryManager inv, CharacterRoster rosterAsset, GachaBannerData banner, Transform statueTransform)
         {
             var hud = new GameObject("MainHUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             hud.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -388,10 +400,11 @@ namespace ProjectAether.EditorTools
             prt.anchoredPosition = new Vector2(20f, -20f);
             prt.sizeDelta = new Vector2(88f, 88f);
 
+            PartyManager party = player.GetComponent<PartyManager>();
             var activeText = CreateHudText(hud.transform, "ActiveCharText", new Vector2(120f, -38f), new Vector2(0f, 1f), 26);
             var reactText = CreateHudText(hud.transform, "ReactionText", new Vector2(0f, 140f), new Vector2(0.5f, 0.5f), 38);
             var feedback = hud.AddComponent<CombatFeedbackHudUI>();
-            SetRef(feedback, "_party", player.GetComponent<PartyManager>());
+            SetRef(feedback, "_party", party);
             SetRef(feedback, "_combatResolver", player.GetComponent<ElementalCombatResolver>());
             SetRef(feedback, "_activePortraitImage", portraitGo.GetComponent<Image>());
             SetRef(feedback, "_activeCharacterLabel", activeText);
@@ -427,7 +440,12 @@ namespace ProjectAether.EditorTools
             cso.ApplyModifiedPropertiesWithoutUndo();
 
             ArenaHudAndWorldBuilder.AddStaminaBar(hud.transform, staminaVar);
-            ArenaHudAndWorldBuilder.BuildWishAndUpgradeUi(hud.transform, inv, player.GetComponent<PartyManager>(), rosterAsset, banner);
+            ArenaHudAndWorldBuilder.BuildWishAndUpgradeUi(hud.transform, inv, party, rosterAsset, banner);
+            PartySidebarHudBuilder.BuildPartySidebarHud(hud.transform, party);
+            InteractiveMinimapBuilder.BuildMinimapHud(hud.transform, player.transform);
+            WindhavenNpcAndQuestBuilder.BuildNpcsAndQuestSystem(worldRoot, hud.transform, player, inv);
+            var statsModal = ArtifactAndCookingBuilder.BuildCampfiresAndModal(worldRoot, hud.transform, player.transform, inv, party);
+            SetRef(player.GetComponent<PlayerCombatController>(), "_statsProvider", statsModal);
             return hud;
         }
 

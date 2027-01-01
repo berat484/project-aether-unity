@@ -30,6 +30,8 @@ namespace ProjectAether.World
         [SerializeField] private int _rewardShards = 120;
         [SerializeField] private int _rewardXpBooks = 8;
 
+        public static event System.Action OnAnyDomainCleared;
+
         private readonly List<HealthComponent> _activeEnemies = new();
         private bool _challengeRunning;
         private int _currentWave;
@@ -111,10 +113,10 @@ namespace ProjectAether.World
                 var hp = go.AddComponent<HealthComponent>();
                 hp.ResetHealth(hpPerEnemy);
                 var aura = go.AddComponent<ElementalAuraComponent>();
-                aura.ApplyElement(startingAura, 1.5f);
+                aura.ApplyAura(startingAura, 1.5f);
 
                 var ai = go.AddComponent<BasicEnemyAI>();
-                _ = playerLayer;
+                if (playerLayer >= 0) ai.SetPlayerLayerMask(1 << playerLayer);
                 _activeEnemies.Add(hp);
 
                 if (_vfxSpawner != null)
@@ -130,6 +132,8 @@ namespace ProjectAether.World
 
             if (_vfxSpawner != null)
                 _vfxSpawner.SpawnBurst(transform.position + Vector3.up * 2f, new Color(1f, 0.88f, 0.28f), 2.5f);
+
+            OnAnyDomainCleared?.Invoke();
 
             if (_inventory != null)
                 await _inventory.GrantExplorationRewardAsync(_rewardGold, _rewardShards, _rewardXpBooks);

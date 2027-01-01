@@ -12,10 +12,17 @@ namespace ProjectAetherServer
         public List<ServerWeapon> Weapons { get; set; } = new();
         public List<ServerMaterial> Materials { get; set; } = new();
         public Dictionary<string, ServerPityState> BannerPities { get; set; } = new();
+        public List<string> UnlockedCosmeticIds { get; set; } = new();
 
         public static ServerAccount CreateStarter() => new()
         {
-            Characters = { new ServerCharacter { CharacterId = "char_pyro_blade" }, new ServerCharacter { CharacterId = "char_hydro_mage" } },
+            Characters =
+            {
+                new ServerCharacter { CharacterId = "char_pyro_blade" },
+                new ServerCharacter { CharacterId = "char_hydro_mage" },
+                new ServerCharacter { CharacterId = "char_electro_bow" },
+                new ServerCharacter { CharacterId = "char_anemo_wind" }
+            },
             Weapons = { new ServerWeapon { Uid = Guid.NewGuid().ToString("N"), WeaponId = "wpn_iron_3" } },
             Materials = { new ServerMaterial { ItemId = "mat_xp_tome", Quantity = 30 }, new ServerMaterial { ItemId = "mat_enhance_ore", Quantity = 30 } }
         };

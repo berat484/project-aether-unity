@@ -114,5 +114,24 @@ namespace ProjectAether.Progression
             await _backend.SaveAccountAsync(Account);
             OnAccountUpdated?.Invoke(Account);
         }
+
+        public async Task<bool> PurchaseCosmeticAsync(string cosmeticId, long goldCost)
+        {
+            if (_backend == null || Account == null || string.IsNullOrEmpty(cosmeticId) || goldCost < 0)
+                return false;
+
+            Account.UnlockedCosmeticIds ??= new System.Collections.Generic.List<string>();
+            if (Account.UnlockedCosmeticIds.Contains(cosmeticId))
+                return true;
+
+            if (Account.Gold < goldCost)
+                return false;
+
+            Account.Gold -= goldCost;
+            Account.UnlockedCosmeticIds.Add(cosmeticId);
+            await _backend.SaveAccountAsync(Account);
+            OnAccountUpdated?.Invoke(Account);
+            return true;
+        }
     }
 }

@@ -6,6 +6,7 @@ using ProjectAether.Combat;
 using ProjectAether.Economy;
 using ProjectAether.Elements;
 using ProjectAether.Progression;
+using ProjectAether.World;
 using UnityEngine;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
@@ -39,6 +40,13 @@ namespace ProjectAether.UI
             EnemyArchetypeAI.OnAnyEnemyDefeated += HandleEnemyDefeated;
             TreasureChestInteractable.OnAnyChestClaimed += HandleChestClaimed;
             if (_combatResolver != null) _combatResolver.OnReactionResolved += HandleReactionResolved;
+            HydrateUnlockedGliders();
+            RefreshView();
+        }
+
+        private void Start()
+        {
+            HydrateUnlockedGliders();
             RefreshView();
         }
 
@@ -64,7 +72,11 @@ namespace ProjectAether.UI
         {
             if (_modalRoot == null) return;
             _modalRoot.SetActive(!_modalRoot.activeSelf);
-            if (_modalRoot.activeSelf) RefreshView();
+            if (_modalRoot.activeSelf)
+            {
+                HydrateUnlockedGliders();
+                RefreshView();
+            }
         }
 
         public async void OnClaimDailiesClicked()
@@ -87,21 +99,42 @@ namespace ProjectAether.UI
         public async void OnBuyOrEquipGliderClicked()
         {
             if (_inventory?.Account == null) return;
+            HydrateUnlockedGliders();
             var glider = CosmeticShopCatalog.Gliders[_selectedGliderIndex];
-            int gold = _inventory.Account.Gold;
+            long gold = _inventory.Account.Gold;
 
             if (CosmeticShopCatalog.TryPurchaseOrEquip(glider.Id, ref gold, _unlockedGliders, out var item, out bool purchased))
             {
                 if (purchased)
                 {
-                    int spent = _inventory.Account.Gold - gold;
-                    await _inventory.GrantExplorationRewardAsync(-spent, 0, 0);
+                    // Revert optimistic local unlock until PurchaseCosmeticAsync succeeds and persists.
+                    _unlockedGliders.Remove(item.Id);
+                    bool ok = await _inventory.PurchaseCosmeticAsync(item.Id, item.GoldCost);
+                    if (this == null) return;
+                    if (!ok)
+                    {
+                        RefreshView();
+                        return;
+                    }
+                    _unlockedGliders.Add(item.Id);
                     ProceduralAudioManager.PlayChestUnlock();
                 }
                 _equippedGliderId = item.Id;
                 ApplyGliderColorToParty(new Color(item.R, item.G, item.B, 1f));
             }
             RefreshView();
+        }
+
+        private void HydrateUnlockedGliders()
+        {
+            var unlocked = _inventory?.Account?.UnlockedCosmeticIds;
+            if (unlocked == null) return;
+            for (int i = 0; i < unlocked.Count; i++)
+            {
+                string id = unlocked[i];
+                if (!string.IsNullOrEmpty(id))
+                    _unlockedGliders.Add(id);
+            }
         }
 
         public void OnCycleFpsClicked()

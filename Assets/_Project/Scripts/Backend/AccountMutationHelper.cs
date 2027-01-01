@@ -22,6 +22,8 @@ namespace ProjectAether.Backend
 
             data.Characters.Add(new OwnedCharacterRecord { CharacterId = "char_pyro_blade", Level = 1 });
             data.Characters.Add(new OwnedCharacterRecord { CharacterId = "char_hydro_mage", Level = 1 });
+            data.Characters.Add(new OwnedCharacterRecord { CharacterId = "char_electro_bow", Level = 1 });
+            data.Characters.Add(new OwnedCharacterRecord { CharacterId = "char_anemo_wind", Level = 1 });
             data.Weapons.Add(new OwnedWeaponRecord { Uid = Guid.NewGuid().ToString("N"), WeaponId = "wpn_iron_3", Level = 1 });
             data.Materials.Add(new ItemStackRecord { ItemId = CharacterProgressionCalculator.XP_BOOK_MATERIAL_ID, Quantity = 30 });
             data.Materials.Add(new ItemStackRecord { ItemId = CharacterProgressionCalculator.WEAPON_ORE_MATERIAL_ID, Quantity = 30 });

@@ -14,5 +14,8 @@
     <Compile Include="..\..\Assets\_Project\Scripts\Combat\CharacterSkillKitCatalog.cs" Link="Core\CharacterSkillKitCatalog.cs" />
     <Compile Include="..\..\Assets\_Project\Scripts\Economy\DailyCommissionSystem.cs" Link="Core\DailyCommissionSystem.cs" />
     <Compile Include="..\..\Assets\_Project\Scripts\Economy\CosmeticShopCatalog.cs" Link="Core\CosmeticShopCatalog.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Quests\QuestModels.cs" Link="Core\QuestModels.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Progression\ArtifactSystem.cs" Link="Core\ArtifactSystem.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Progression\CookingSystem.cs" Link="Core\CookingSystem.cs" />
   </ItemGroup>
 </Project>

@@ -75,6 +75,8 @@ namespace ProjectAether.Combat
             _stateTimer = customDuration > 0f ? customDuration : _staggerDuration;
         }
 
+        public void SetPlayerLayerMask(LayerMask mask) => _playerLayerMask = mask;
+
         private void ScanForPlayer()
         {
             int count = Physics.OverlapSphereNonAlloc(transform.position, _aggroRadius, _scanBuffer, _playerLayerMask);
