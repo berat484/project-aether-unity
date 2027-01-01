@@ -80,6 +80,7 @@ namespace ProjectAether.VFX
         private void HandleReaction(Vector3 worldPos, ElementalHitResult result)
         {
             if (result.TriggeredReaction == null) return;
+            ProjectAether.Audio.ProceduralAudioManager.PlayReaction();
             SpawnBurst(worldPos, result.TriggeredReaction.FloatingTextColor, 1.5f);
         }
     }

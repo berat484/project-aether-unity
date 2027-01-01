@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Assets\_Project\Scripts\Elements\ElementType.cs" Link="Core\ElementType.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Economy\GachaPityEngine.cs" Link="Core\GachaPityEngine.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Progression\PlayerAccountSaveData.cs" Link="Core\PlayerAccountSaveData.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Progression\CharacterProgressionCalculator.cs" Link="Core\CharacterProgressionCalculator.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Backend\AccountMutationHelper.cs" Link="Core\AccountMutationHelper.cs" />
+    <Compile Include="..\..\Assets\_Project\Scripts\Combat\CharacterSkillKitCatalog.cs" Link="Core\CharacterSkillKitCatalog.cs" />
+  </ItemGroup>
+</Project>

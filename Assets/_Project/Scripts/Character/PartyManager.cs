@@ -32,6 +32,7 @@ namespace ProjectAether.Character
         private float _lastSwapTime = -10f;
 
         public int ActiveIndex => _activeIndex;
+        public PartyMemberState[] Members => _members;
 
         public PartyMemberState ActiveMember =>
             (_members != null && _activeIndex >= 0 && _activeIndex < _members.Length)
@@ -39,6 +40,48 @@ namespace ProjectAether.Character
                 : null;
 
         public event Action<int, PartyMemberState> OnActiveMemberChanged;
+        public event Action OnPartyCompositionChanged;
+
+        public bool NeedsHealing()
+        {
+            if (_members == null) return false;
+            for (int i = 0; i < _members.Length; i++)
+            {
+                if (_members[i]?.Data != null && _members[i].CurrentHp < _members[i].Data.MaxHealth - 0.5f)
+                    return true;
+            }
+            return false;
+        }
+
+        public void HealAllMembers() => HealPartyPercent(1f);
+
+        public void HealPartyPercent(float ratio)
+        {
+            if (_members == null || ratio <= 0f) return;
+            for (int i = 0; i < _members.Length; i++)
+            {
+                var m = _members[i];
+                if (m?.Data == null) continue;
+                m.CurrentHp = Mathf.Min(m.Data.MaxHealth, m.CurrentHp + m.Data.MaxHealth * ratio);
+            }
+        }
+
+        public bool SwapSlots(int slotA, int slotB)
+        {
+            if (_members == null || slotA < 0 || slotB < 0 || slotA >= _members.Length || slotB >= _members.Length || slotA == slotB)
+                return false;
+
+            var tmp = _members[slotA];
+            _members[slotA] = _members[slotB];
+            _members[slotB] = tmp;
+
+            if (_activeIndex == slotA) _activeIndex = slotB;
+            else if (_activeIndex == slotB) _activeIndex = slotA;
+
+            OnPartyCompositionChanged?.Invoke();
+            if (ActiveMember != null) OnActiveMemberChanged?.Invoke(_activeIndex, ActiveMember);
+            return true;
+        }
 
         private void Awake() => InitializeParty();
 
@@ -92,6 +135,7 @@ namespace ProjectAether.Character
 
             var state = new PartyMemberState { Data = newData, CurrentHp = newData.MaxHealth, CurrentEnergy = 0f, SpawnedModel = model };
             _members[slotIndex] = state;
+            OnPartyCompositionChanged?.Invoke();
 
             if (switchImmediately || slotIndex == _activeIndex)
             {

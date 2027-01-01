@@ -209,6 +209,7 @@ namespace ProjectAether.EditorTools
         private static void BuildBackendAndMainHud(GameObject player, FloatVariable staminaVar, GachaBannerData banner)
         {
             var sys = new GameObject("GameSystems");
+            sys.AddComponent<ProjectAether.Audio.ProceduralAudioManager>();
             var mock = sys.AddComponent<LocalMockBackendService>();
             SetArrayRef(mock, "_banners", new Object[] { banner });
             var inv = sys.AddComponent<PlayerInventoryManager>();

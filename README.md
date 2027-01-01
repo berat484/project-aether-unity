@@ -16,11 +16,13 @@ Bu repo artık **doğrudan Unity Hub'dan açılabilen tam bir Unity URP projesid
    - `Assets/_Project/Scenes/GreyBoxArena.unity` sahnesi (`Player`, `Main Camera`, `12m Tırmanma Duvarı`, `15m Süzülme Kulesi`, `3 Düşman`, `MainHUD`, `MobileTouchHUD` ve `LocalMockBackendService`) tamamen birbirine bağlı olarak kurulup kaydedilir.
 4. Doğrudan **▶ Play** tuşuna bas:
    - `WASD` + `Shift` (Koşma) + `Space` (Zıpla / Havada tekrar bas = **Süzül / Glide** / Duvara yürüyünce otomatik **Tırman**, tırmanırken `Space` = **Yukarı Sıçra**, `S + Space` = **Bırak**)
-   - `1–4` (Anlık Karakter Değiştirme) · `Sol Tık` (Normal Saldırı) · `E` (Elemental Skill) · `Q` (Elemental Burst)
+   - `1–4` (Anlık Karakter Değiştirme) · `Sol Tık` (3 Vuruşlu Kombo) · `E` (Karaktere Özgü Elemental Skill) · `Q` (Çoklu Vuruş Elemental Burst) · `Shift` (Dodge i-frame + Koşma)
+   - `G` (**Wish / Party Setup / Weapons** 3 sekmeli panel + 5★/4★/3★ meteor animasyonu) · `T` (Merkez Heykele Hızlı Seyahat) · `F` (Domain Mücadelesi Başlat)
    - Android/iOS build'inde `MobileTouchHUD` otomatik açılır; Windows'ta otomatik gizlenir.
 
 ## Manuel Menü Araçları
-- `Project Aether → 1-Click Build Playable Grey-Box Arena`: Tüm asset'leri ve oynanabilir sahneyi baştan kurar.
+- `Project Aether → 1-Click Build Windhaven Island (500m Vertical Slice)`: 500m×500m **Rüzgarlı Sığınak Adası** (Kıyı İskelesi, Merkez Heykel, Batık Tapınak + Domain Kapısı, Kristal Şelalesi + Rüzgar Akımları, 120m Kadim Gözetleme Kulesi + Boss Arenası, 12 Sandık, 4 Element Bulmacası ve Pusula HUD) tek tıkla kurulur.
+- `Project Aether → 1-Click Build Playable Grey-Box Arena`: Hızlı savaş testi için kompakt Grey-Box arenayı baştan kurar.
 - `Project Aether → Setup MVP Assets`: Yalnızca ScriptableObject asset'lerini üretir/yeniler.
 - `Project Aether → Create Mobile Touch HUD in Scene`: Aktif sahneye Mobil Dokunmatik Canvas'ı ekler.
 

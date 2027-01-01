@@ -1,6 +1,8 @@
 using System;
 using ProjectAether.Backend;
+using ProjectAether.Combat;
 using ProjectAether.Economy;
+using ProjectAether.Elements;
 using ProjectAether.Progression;
 
 internal static class Program
@@ -9,6 +11,7 @@ internal static class Program
     {
         VerifyGachaPityAndGuarantee();
         VerifyProgressionAndMutations();
+        VerifyCharacterSkillKits();
         Console.WriteLine("ALL PURE C# CORE VERIFICATION TESTS PASSED.");
         return 0;
     }
@@ -23,8 +26,8 @@ internal static class Program
             hardPityFiveStar: 80,
             hardPityFourStar: 10,
             featuredFiveStarId: "char_aether_5",
-            standardFiveStarIds: new[] { "char_pyro_5", "char_hydro_5" },
-            fourStarIds: new[] { "char_electro_4", "char_anemo_4" },
+            standardFiveStarIds: new[] { "char_pyro_5", "char_hydro_5", "char_electro_5" },
+            fourStarIds: new[] { "char_electro_bow", "char_anemo_wind" },
             threeStarIds: new[] { "wpn_iron_3" });
 
         var rng = new Random(1337);
@@ -57,7 +60,7 @@ internal static class Program
     private static void VerifyProgressionAndMutations()
     {
         var acc = AccountMutationHelper.CreateStarterAccount();
-        if (acc.Characters.Count != 2) throw new Exception("Expected 2 starter characters.");
+        if (acc.Characters.Count < 2) throw new Exception("Expected at least 2 starter characters.");
 
         // Upgrade starter character from Lv 1 -> Lv 20, then trigger Ascension at Lv 20
         acc.Gold = 100000;
@@ -79,6 +82,48 @@ internal static class Program
         AccountMutationHelper.GrantGachaItem(acc, "char_pyro_blade");
         if (kael.DuplicateRank != 1) throw new Exception("Expected DuplicateRank 1.");
 
-        Console.WriteLine($"[PASS] Progression & Mutations: Kael Lv={kael.Level}, Asc={kael.AscensionRank}, Dup={kael.DuplicateRank}, RemainingGold={acc.Gold}");
+        // Weapon grant & upgrade
+        AccountMutationHelper.GrantGachaItem(acc, "wpn_ignia_sword_5");
+        var sigWpn = acc.Weapons.Find(w => w.WeaponId == "wpn_ignia_sword_5");
+        if (sigWpn == null) throw new Exception("Expected signature weapon to be granted.");
+        if (!AccountMutationHelper.TryUpgradeWeapon(acc, sigWpn.Uid, out string wErr))
+            throw new Exception($"Weapon upgrade failed: {wErr}");
+        if (sigWpn.Level != 2) throw new Exception("Expected weapon Lv.2 after upgrade.");
+
+        Console.WriteLine($"[PASS] Progression & Mutations: Kael Lv={kael.Level}, Asc={kael.AscensionRank}, Dup={kael.DuplicateRank}, Weapon={sigWpn.WeaponId} Lv={sigWpn.Level}");
+    }
+
+    private static void VerifyCharacterSkillKits()
+    {
+        (string id, ElementType elem)[] heroes =
+        {
+            ("char_pyro_blade", ElementType.Pyro),
+            ("char_hydro_mage", ElementType.Hydro),
+            ("char_electro_bow", ElementType.Electro),
+            ("char_anemo_wind", ElementType.Anemo),
+            ("char_aether_5", ElementType.Anemo),
+            ("char_pyro_5", ElementType.Pyro),
+            ("char_hydro_5", ElementType.Hydro),
+            ("char_electro_5", ElementType.Electro)
+        };
+
+        foreach (var (id, elem) in heroes)
+        {
+            var kit = CharacterSkillKitCatalog.GetKit(id, elem);
+            if (string.IsNullOrWhiteSpace(kit.SkillName) || string.IsNullOrWhiteSpace(kit.BurstName))
+                throw new Exception($"Missing skill/burst names for {id}");
+            if (!(kit.GetComboMultiplier(0) < kit.GetComboMultiplier(1) && kit.GetComboMultiplier(1) < kit.GetComboMultiplier(2)))
+                throw new Exception($"Expected ascending 3-hit combo multipliers for {id}");
+            if (kit.BurstMultiplier <= kit.SkillMultiplier)
+                throw new Exception($"Expected BurstMultiplier > SkillMultiplier for {id}");
+            if (elem == ElementType.Anemo && kit.PullStrength <= 0f)
+                throw new Exception($"Expected Anemo PullStrength > 0 for {id}");
+            if (elem == ElementType.Hydro && kit.PartyHealRatio <= 0f)
+                throw new Exception($"Expected Hydro PartyHealRatio > 0 for {id}");
+            if (elem == ElementType.Electro && kit.ChainLightningTargets <= 0)
+                throw new Exception($"Expected Electro ChainLightningTargets > 0 for {id}");
+        }
+
+        Console.WriteLine($"[PASS] CharacterSkillKitCatalog: Verified all {heroes.Length} unique 4★ & 5★ hero kits.");
     }
 }

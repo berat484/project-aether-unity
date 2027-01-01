@@ -68,5 +68,12 @@ namespace ProjectAether.Character
         {
             return _staminaVariable != null && !_isExhausted && _staminaVariable.Value >= minimumRequired;
         }
+
+        public void RefillFull()
+        {
+            if (_staminaVariable == null) return;
+            _staminaVariable.Value = _staminaVariable.MaxValue;
+            _isExhausted = false;
+        }
     }
 }

@@ -64,6 +64,7 @@ namespace ProjectAether.World
                 if (t != null && !t.IsLit) return;
 
             SetUnlocked(true);
+            ProjectAether.Audio.ProceduralAudioManager.PlayChestUnlock();
             if (_floatingText != null)
                 _floatingText.SpawnNumber(transform.position, "CHEST UNLOCKED!", new Color(1f, 0.88f, 0.25f), true);
         }
@@ -81,6 +82,7 @@ namespace ProjectAether.World
         private async void ClaimChest()
         {
             _isClaimed = true;
+            ProjectAether.Audio.ProceduralAudioManager.PlayChestUnlock();
             if (_vfxSpawner != null) _vfxSpawner.SpawnBurst(transform.position, new Color(1f, 0.85f, 0.25f), 1.6f);
             if (_floatingText != null)
                 _floatingText.SpawnNumber(transform.position, $"+{_shardReward} SHARDS  +{_goldReward}G", new Color(1f, 0.90f, 0.30f), true);

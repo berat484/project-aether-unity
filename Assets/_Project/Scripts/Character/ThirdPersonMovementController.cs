@@ -33,6 +33,24 @@ namespace ProjectAether.Character
         private bool _isGliding;
 
         public bool IsGliding => _isGliding;
+        public bool IsInvulnerable => Time.time < _invulnerableUntil;
+
+        private float _invulnerableUntil = -1f;
+        private float _lastDodgeTime = -10f;
+        private bool _wasSprintHeld;
+
+        public void ApplyUpdraftLift(float liftSpeed)
+        {
+            _isGliding = true;
+            _verticalVelocity = Mathf.Max(_verticalVelocity, liftSpeed);
+        }
+
+        public void ApplyBlinkMove(Vector3 worldOffset, float invulnerabilitySeconds = 0.25f)
+        {
+            if (_controller == null) return;
+            _controller.Move(worldOffset);
+            _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + invulnerabilitySeconds);
+        }
 
         private void Awake() => _controller = GetComponent<CharacterController>();
 
@@ -64,6 +82,16 @@ namespace ProjectAether.Character
             }
 
             Vector3 moveDir = ComputeCameraRelativeDirection(_input.MoveInput);
+            bool sprintPressedThisFrame = _input.IsSprintHeld && !_wasSprintHeld;
+            _wasSprintHeld = _input.IsSprintHeld;
+
+            if (grounded && sprintPressedThisFrame && Time.time - _lastDodgeTime >= 0.85f && (_stamina == null || _stamina.TryConsume(14f)))
+            {
+                _lastDodgeTime = Time.time;
+                Vector3 dodgeDir = moveDir.sqrMagnitude > 0.01f ? moveDir : transform.forward;
+                ApplyBlinkMove(dodgeDir * 2.4f, 0.28f);
+            }
+
             float speed = ResolveHorizontalSpeed(grounded, moveDir.sqrMagnitude > 0.01f);
 
             if (moveDir.sqrMagnitude > 0.01f)

@@ -26,10 +26,32 @@ namespace ProjectAether.CameraSystem
         [SerializeField] private float _collisionRadius = 0.25f;
         [SerializeField] private float _minDistance = 1.1f;
 
+        private static ThirdPersonOrbitCamera _activeInstance;
+
         private float _yaw;
         private float _pitch = 15f;
         private Vector3 _smoothedPivot;
         private Vector3 _pivotVelocity;
+        private float _shakeIntensity;
+        private float _shakeTimeRemaining;
+
+        public static void TriggerShake(float intensity, float duration)
+        {
+            if (_activeInstance != null) _activeInstance.AddShake(intensity, duration);
+        }
+
+        public void AddShake(float intensity, float duration)
+        {
+            _shakeIntensity = Mathf.Max(_shakeIntensity, intensity);
+            _shakeTimeRemaining = Mathf.Max(_shakeTimeRemaining, duration);
+        }
+
+        private void OnEnable() => _activeInstance = this;
+
+        private void OnDisable()
+        {
+            if (_activeInstance == this) _activeInstance = null;
+        }
 
         private void Start()
         {
@@ -58,7 +80,15 @@ namespace ProjectAether.CameraSystem
             Vector3 desiredDir = rotation * Vector3.back;
             float resolvedDistance = ResolveWallDistance(_smoothedPivot, desiredDir);
 
-            transform.SetPositionAndRotation(_smoothedPivot + desiredDir * resolvedDistance, rotation);
+            Vector3 shakeOffset = Vector3.zero;
+            if (_shakeTimeRemaining > 0f)
+            {
+                _shakeTimeRemaining = Mathf.Max(0f, _shakeTimeRemaining - Time.unscaledDeltaTime);
+                shakeOffset = Random.insideUnitSphere * _shakeIntensity;
+                if (_shakeTimeRemaining <= 0f) _shakeIntensity = 0f;
+            }
+
+            transform.SetPositionAndRotation(_smoothedPivot + desiredDir * resolvedDistance + shakeOffset, rotation);
         }
 
         private float ResolveWallDistance(Vector3 pivot, Vector3 direction)

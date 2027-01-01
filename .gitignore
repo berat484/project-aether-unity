@@ -17,6 +17,7 @@ sysinfo.txt
 .vs/
 .idea/
 *.csproj
+!Tests/CoreVerification/CoreVerification.csproj
 *.unityproj
 *.sln
 *.suo
